@@ -21,7 +21,7 @@ All demo names, amounts, messages, and files are synthetic. No employer systems,
 
 ![Invoice Desk pauses at the human decision boundary](Docs/Images/invoice-desk-human-decision.png)
 
-See the [Invoice Desk walkthrough](Docs/InvoiceDeskDemo.md) and [three-minute video runbook](Docs/BuildWeekVideo.md).
+Watch the [three-minute WinAutomator demo](https://youtu.be/V0kLApxTGKQ). See the [Invoice Desk walkthrough](Docs/InvoiceDeskDemo.md) and [video runbook](Docs/BuildWeekVideo.md).
 
 ## Repository components
 

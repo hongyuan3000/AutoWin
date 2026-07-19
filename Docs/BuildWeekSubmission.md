@@ -10,7 +10,7 @@ This document is working copy for the Devpost form. Replace bracketed links and 
 
 **Repository:** `https://github.com/hongyuan3000/AutoWin`
 
-**Demo video:** `[Unlisted YouTube URL after upload]`
+**Demo video:** `https://youtu.be/V0kLApxTGKQ`
 
 ## Short description
 

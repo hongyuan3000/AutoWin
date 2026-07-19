@@ -2,6 +2,8 @@
 
 The master demonstrates a fully synthetic Northstar invoice exception workflow. It contains no employer data, online accounts, or external vendor information.
 
+Final video: [WinAutomator — Inspectable Windows Automation | OpenAI Build Week](https://youtu.be/V0kLApxTGKQ)
+
 ## Final run of show
 
 | Time | Visual | Message |
