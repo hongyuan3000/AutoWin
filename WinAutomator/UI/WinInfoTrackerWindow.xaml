@@ -1,0 +1,209 @@
+<Window x:Class="WinAutomator.UI.WinInfoTrackerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="WinInfoTracker"
+        Width="1040"
+        Height="780"
+        MinWidth="760"
+        MinHeight="520"
+        Topmost="True">
+    <Window.Resources>
+        <Style x:Key="SelectableInfoText" TargetType="TextBox">
+            <Setter Property="IsReadOnly" Value="True"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="AcceptsReturn" Value="True"/>
+            <Setter Property="HorizontalScrollBarVisibility" Value="Disabled"/>
+            <Setter Property="VerticalScrollBarVisibility" Value="Disabled"/>
+        </Style>
+    </Window.Resources>
+    <DockPanel>
+        <ToolBar DockPanel.Dock="Top">
+            <CheckBox x:Name="chkTrack"
+                      Content="Track window under mouse"
+                      IsChecked="True"
+                      VerticalAlignment="Center"
+                      Checked="Track_Checked"
+                      Unchecked="Track_Unchecked"/>
+            <Separator/>
+            <Button Click="Refresh_Click" ToolTip="Capture the window currently under the mouse">Refresh</Button>
+            <Button Click="CopyAll_Click" ToolTip="Copy generated WinTarget code for every displayed level">Copy all code</Button>
+            <Button Click="TreeView_Click" ToolTip="Open this fixed snapshot in AutoWin TreeDisplayer">Tree View</Button>
+            <Button Click="ListView_Click" ToolTip="Open this fixed window hierarchy in AutoWin ListDisplayer">List View</Button>
+            <Separator/>
+            <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}">
+                Space freezes while tracking; after freezing, Space is passed through normally.
+            </TextBlock>
+        </ToolBar>
+
+        <StatusBar DockPanel.Dock="Bottom">
+            <TextBlock x:Name="txtStatus">Move the mouse over a window. Press Space to freeze.</TextBlock>
+        </StatusBar>
+
+        <Grid Margin="10">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <TextBox x:Name="txtSnapshotSummary"
+                     Style="{StaticResource SelectableInfoText}"
+                     FontWeight="SemiBold"
+                     Margin="2,0,0,8"/>
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl x:Name="itemsLevels">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Margin="{Binding LevelMargin}"
+                                    Padding="10"
+                                    BorderBrush="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}"
+                                    BorderThickness="1"
+                                    CornerRadius="3">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="1.05*" MinWidth="230"/>
+                                        <ColumnDefinition Width="1.2*" MinWidth="260"/>
+                                        <ColumnDefinition Width="1.1*" MinWidth="245"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <DockPanel Grid.ColumnSpan="3" Margin="0,0,0,8">
+                                        <Button DockPanel.Dock="Right"
+                                                Content="Copy WinTarget"
+                                                Padding="9,3"
+                                                Click="CopyTarget_Click"/>
+                                        <TextBlock Text="{Binding Header}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    </DockPanel>
+
+                                    <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,16,8">
+                                        <TextBlock Text="HWND" FontWeight="SemiBold"/>
+                                        <TextBox Text="{Binding HandleText, Mode=OneWay}" Style="{StaticResource SelectableInfoText}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,0,16,8">
+                                        <TextBlock Text="Process" FontWeight="SemiBold"/>
+                                        <TextBox Text="{Binding ProcessText, Mode=OneWay}" Style="{StaticResource SelectableInfoText}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,8">
+                                        <TextBlock Text="State" FontWeight="SemiBold"/>
+                                        <TextBox Text="{Binding StateText, Mode=OneWay}" Style="{StaticResource SelectableInfoText}"/>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,16,8">
+                                        <TextBlock Text="Identity" FontWeight="SemiBold"/>
+                                        <TextBox Text="{Binding IdentityText, Mode=OneWay}" Style="{StaticResource SelectableInfoText}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="2" Grid.Column="1" Margin="0,0,16,8">
+                                        <TextBlock Text="Screen rectangles" FontWeight="SemiBold"/>
+                                        <TextBox Text="{Binding BoundsText, Mode=OneWay}" Style="{StaticResource SelectableInfoText}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="2" Grid.Column="2" Margin="0,0,0,8">
+                                        <TextBlock Text="Relative rectangles" FontWeight="SemiBold"/>
+                                        <TextBox Text="{Binding RelativeBoundsText, Mode=OneWay}" Style="{StaticResource SelectableInfoText}"/>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Row="3" Grid.ColumnSpan="3" Margin="0,0,0,8">
+                                        <TextBlock Text="Mouse coordinates for click modes" FontWeight="SemiBold"/>
+                                        <TextBox Text="{Binding MouseCornersText, Mode=OneWay}" Style="{StaticResource SelectableInfoText}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="4" Grid.ColumnSpan="3">
+                                        <TextBlock Text="Window relationships" FontWeight="SemiBold"/>
+                                        <TextBox Text="{Binding RelationsText, Mode=OneWay}" Style="{StaticResource SelectableInfoText}"/>
+                                    </StackPanel>
+
+                                    <Border Grid.Row="5"
+                                            Grid.ColumnSpan="3"
+                                            Margin="0,10,0,0"
+                                            Padding="8"
+                                            Background="{DynamicResource {x:Static SystemColors.ControlLightBrushKey}}">
+                                        <StackPanel>
+                                            <TextBlock Text="Simple ReflectionScript" FontWeight="SemiBold" Margin="0,0,0,5"/>
+                                            <WrapPanel>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="Coordinates:" VerticalAlignment="Center" Margin="0,0,5,4"/>
+                                                    <RadioButton Content="Top window"
+                                                                 IsChecked="{Binding UseTopWindowCoordinates, Mode=TwoWay}"
+                                                                 VerticalAlignment="Center"
+                                                                 Margin="0,0,8,4"/>
+                                                    <RadioButton Content="This child"
+                                                                 IsChecked="{Binding UseCurrentWindowCoordinates, Mode=TwoWay}"
+                                                                 IsEnabled="{Binding IsChildLevel}"
+                                                                 VerticalAlignment="Center"
+                                                                 Margin="0,0,8,4"/>
+                                                    <RadioButton Content="Screen"
+                                                                 IsChecked="{Binding UseScreenCoordinates, Mode=TwoWay}"
+                                                                 VerticalAlignment="Center"
+                                                                 Margin="0,0,14,4"/>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="Anchor:" VerticalAlignment="Center" Margin="0,0,5,4"/>
+                                                    <RadioButton Content="TL"
+                                                                 IsChecked="{Binding UseTopLeftAnchor, Mode=TwoWay}"
+                                                                 ToolTip="Measure from the top-left corner"
+                                                                 VerticalAlignment="Center"
+                                                                 Margin="0,0,7,4"/>
+                                                    <RadioButton Content="TR"
+                                                                 IsChecked="{Binding UseTopRightAnchor, Mode=TwoWay}"
+                                                                 ToolTip="Measure from the top-right corner"
+                                                                 VerticalAlignment="Center"
+                                                                 Margin="0,0,7,4"/>
+                                                    <RadioButton Content="BL"
+                                                                 IsChecked="{Binding UseBottomLeftAnchor, Mode=TwoWay}"
+                                                                 ToolTip="Measure from the bottom-left corner"
+                                                                 VerticalAlignment="Center"
+                                                                 Margin="0,0,7,4"/>
+                                                    <RadioButton Content="BR"
+                                                                 IsChecked="{Binding UseBottomRightAnchor, Mode=TwoWay}"
+                                                                 ToolTip="Measure from the bottom-right corner"
+                                                                 VerticalAlignment="Center"
+                                                                 Margin="0,0,14,4"/>
+                                                </StackPanel>
+                                                <Button Content="Activate"
+                                                        Tag="Activate"
+                                                        Click="CopySimpleScript_Click"
+                                                        ToolTip="Copy target acquisition and Activate"
+                                                        Padding="8,2"
+                                                        Margin="0,0,5,4"/>
+                                                <Button Content="Move"
+                                                        Tag="MouseMove"
+                                                        Click="CopySimpleScript_Click"
+                                                        ToolTip="Copy a mouse-move script using the selected coordinate mode"
+                                                        Padding="8,2"
+                                                        Margin="0,0,5,4"/>
+                                                <Button Content="Left click"
+                                                        Tag="LeftClick"
+                                                        Click="CopySimpleScript_Click"
+                                                        ToolTip="Copy an activating left-click script"
+                                                        Padding="8,2"
+                                                        Margin="0,0,5,4"/>
+                                                <Button Content="Double click"
+                                                        Tag="DoubleClick"
+                                                        Click="CopySimpleScript_Click"
+                                                        ToolTip="Copy an activating double-click script"
+                                                        Padding="8,2"
+                                                        Margin="0,0,5,4"/>
+                                                <Button Content="Right click"
+                                                        Tag="RightClick"
+                                                        Click="CopySimpleScript_Click"
+                                                        ToolTip="Copy an activating right-click script"
+                                                        Padding="8,2"
+                                                        Margin="0,0,0,4"/>
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
+    </DockPanel>
+</Window>

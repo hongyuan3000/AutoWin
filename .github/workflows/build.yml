@@ -1,0 +1,35 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  core:
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore AutoWin
+        run: dotnet restore AutoWin\AutoWin.csproj
+
+      - name: Restore WinAutomator
+        run: dotnet restore WinAutomator\WinAutomator.csproj
+
+      - name: Build AutoWin
+        run: dotnet build AutoWin\AutoWin.csproj -c Release --no-restore --nologo
+
+      - name: Build WinAutomator
+        run: dotnet build WinAutomator\WinAutomator.csproj -c Release --no-restore --nologo
+
+  # The MSIX/OCR wrapper is verified separately with Visual Studio packaging
+  # tools because it also needs an explicit signing identity for distribution.

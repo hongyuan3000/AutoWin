@@ -1,0 +1,39 @@
+<Window x:Class="AutoWin.Display.WinAutomationOverlay"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="560"
+        SizeToContent="Height"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ShowActivated="False"
+        ShowInTaskbar="False"
+        Topmost="True"
+        IsHitTestVisible="False"
+        Focusable="False">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="WinShellResources.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+    <Border Padding="16,12"
+            CornerRadius="8"
+            Background="{DynamicResource AutoWin.PanelBackgroundBrush}"
+            BorderBrush="{DynamicResource AutoWin.BorderBrush}"
+            BorderThickness="1"
+            Opacity="0.96">
+        <StackPanel>
+            <TextBlock x:Name="txtExecuting"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource AutoWin.MemberNameForegroundBrush}"
+                       TextWrapping="Wrap"/>
+            <TextBlock x:Name="txtMessage"
+                       Margin="0,4,0,0"
+                       Foreground="{DynamicResource AutoWin.ValueSummaryForegroundBrush}"
+                       TextWrapping="Wrap"/>
+        </StackPanel>
+    </Border>
+</Window>

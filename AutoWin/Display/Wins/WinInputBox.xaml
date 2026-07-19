@@ -1,0 +1,54 @@
+<Window x:Class="AutoWin.Display.WinInputBox"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:AutoWin.Display"
+        mc:Ignorable="d"
+        Title="Prompt Text" MinHeight="150" MinWidth="420" Width="760" Height="460" MaxHeight="1000"
+        Background="{DynamicResource AutoWin.WindowBackgroundBrush}"
+        FontFamily="Segoe UI" FontSize="13"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        WindowStartupLocation="CenterOwner"
+        Loaded="Window_Loaded"
+        ContentRendered="Window_ContentRendered">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="WinShellResources.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+    <Grid Margin="12" Name="gridMain" Background="{DynamicResource AutoWin.WindowBackgroundBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"></RowDefinition>
+            <RowDefinition Height="*"></RowDefinition>
+            <RowDefinition Height="Auto"></RowDefinition>
+            <RowDefinition Height="Auto"></RowDefinition>
+            <RowDefinition Height="Auto"></RowDefinition>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"></ColumnDefinition>
+            <ColumnDefinition Width="Auto"></ColumnDefinition>
+        </Grid.ColumnDefinitions>
+        <TextBlock Name="blockPrompt" Style="{StaticResource AutoWinPromptTextStyle}">
+            Prompt
+        </TextBlock>
+        <DockPanel Grid.Column="1" LastChildFill="False" HorizontalAlignment="Right" Margin="8,0,0,8">
+            <Button Name="bttnOk" Click="bttnOk_Click" Style="{StaticResource AutoWinPrimaryDialogButtonStyle}" IsDefault="True">Ok</Button>
+            <Button Name="bttnCancel" Click="bttnCancel_Click" Style="{StaticResource AutoWinDialogButtonStyle}" IsCancel="True">Cancel</Button>
+        </DockPanel>
+        <TextBox Name="txtInput" Grid.Row="1" Grid.ColumnSpan="2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" KeyUp="txtInput_KeyUp" MinHeight="100" Style="{StaticResource AutoWinDialogTextBoxStyle}" ></TextBox>
+        <WrapPanel Grid.ColumnSpan="2" Grid.Row="2" Name="stackChoices" MinHeight="20" Margin="0,8,0,0" Visibility="Collapsed">
+            <TextBlock Style="{StaticResource AutoWinChoiceLabelStyle}">Choices:</TextBlock>
+            <!--
+            <RadioButton Checked="RadioButton_Checked"></RadioButton>
+            -->
+        </WrapPanel>
+        <TextBox Name="blockTip" Grid.ColumnSpan="2" Grid.Row="3" IsReadOnly="True" AcceptsReturn="True" AcceptsTab="True" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,8,0,0" Style="{StaticResource AutoWinDialogTextBoxStyle}">
+            Tips
+        </TextBox>
+        <CheckBox Grid.Row="4" Name="chkMultipleLine" Checked="chkMultipleLine_Checked" Unchecked="chkMultipleLine_Unchecked" Margin="0,8,0,0" Foreground="{DynamicResource AutoWin.MemberNameForegroundBrush}">Multiple line</CheckBox>
+    </Grid>
+
+</Window>

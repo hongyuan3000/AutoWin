@@ -1,0 +1,145 @@
+<Window x:Class="AutoWin.ReflectionScript.WinReflectionScriptPrototypeExportOptions"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Export Prototype Package"
+        Height="620"
+        Width="860"
+        MinHeight="520"
+        MinWidth="720"
+        WindowStartupLocation="CenterOwner">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock x:Name="blockSummary"
+                   Grid.Row="0"
+                   TextWrapping="Wrap"
+                   Margin="0,0,0,10"/>
+
+        <GroupBox Grid.Row="1"
+                  Header="Generated Class"
+                  Margin="0,0,0,10">
+            <Grid Margin="10">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="140"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Row="0"
+                            Grid.Column="1"
+                            Orientation="Horizontal"
+                            Margin="0,0,0,8">
+                    <RadioButton x:Name="radioInherited"
+                                 Content="Create inherited class"
+                                 Margin="0,0,18,0"
+                                 Checked="GenerationMode_Checked"/>
+                    <RadioButton x:Name="radioExtendCurrent"
+                                 Content="Extend current class"
+                                 Checked="GenerationMode_Checked"/>
+                </StackPanel>
+
+                <TextBlock Grid.Row="1"
+                           Grid.Column="0"
+                           VerticalAlignment="Center"
+                           Text="Class name:"
+                           Margin="0,0,8,8"/>
+                <TextBox x:Name="txtClassName"
+                         Grid.Row="1"
+                         Grid.Column="1"
+                         Margin="0,0,0,8"
+                         TextChanged="txtClassName_TextChanged"/>
+
+                <TextBlock Grid.Row="2"
+                           Grid.Column="0"
+                           VerticalAlignment="Center"
+                           Text="Namespace:"
+                           Margin="0,0,8,0"/>
+                <TextBox x:Name="txtNamespace"
+                         Grid.Row="2"
+                         Grid.Column="1"/>
+            </Grid>
+        </GroupBox>
+
+        <GroupBox Grid.Row="2"
+                  Header="Package"
+                  Margin="0,0,0,10">
+            <Grid Margin="10">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="140"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Row="0"
+                           Grid.Column="0"
+                           VerticalAlignment="Center"
+                           Text="Package root:"
+                           Margin="0,0,8,8"/>
+                <TextBox x:Name="txtPackageRoot"
+                         Grid.Row="0"
+                         Grid.Column="1"
+                         Margin="0,0,8,8"/>
+                <Button Grid.Row="0"
+                        Grid.Column="2"
+                        MinWidth="82"
+                        Padding="10,4"
+                        Margin="0,0,0,8"
+                        Click="bttnBrowse_Click">Browse...</Button>
+
+                <TextBlock Grid.Row="1"
+                           Grid.Column="0"
+                           VerticalAlignment="Center"
+                           Text="Package name:"
+                           Margin="0,0,8,0"/>
+                <TextBox x:Name="txtPackageName"
+                         Grid.Row="1"
+                         Grid.Column="1"
+                         Grid.ColumnSpan="2"
+                         TextChanged="txtPackageName_TextChanged"/>
+            </Grid>
+        </GroupBox>
+
+        <DataGrid x:Name="gridMembers"
+                  Grid.Row="3"
+                  ItemsSource="{Binding Members}"
+                  AutoGenerateColumns="False"
+                  CanUserAddRows="False"
+                  IsReadOnly="True">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Role" Binding="{Binding Role}" Width="110"/>
+                <DataGridTextColumn Header="EM" Binding="{Binding ExtensionMemberKey}" Width="180"/>
+                <DataGridTextColumn Header="Kind" Binding="{Binding Kind}" Width="90"/>
+                <DataGridTextColumn Header="Identity" Binding="{Binding IdentityText}" Width="140"/>
+                <DataGridTextColumn Header="Signature" Binding="{Binding Signature}" Width="*"/>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <StackPanel Grid.Row="4"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Margin="0,12,0,0">
+            <Button MinWidth="96"
+                    Padding="10,4"
+                    Margin="0,0,8,0"
+                    IsDefault="True"
+                    Click="bttnExport_Click">Export</Button>
+            <Button MinWidth="80"
+                    Padding="10,4"
+                    IsCancel="True">Cancel</Button>
+        </StackPanel>
+    </Grid>
+</Window>

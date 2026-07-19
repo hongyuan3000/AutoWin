@@ -1,0 +1,42 @@
+﻿<Window x:Class="AutoWin.WinLogViewer"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:AutoWin"
+        mc:Ignorable="d"
+        Title="AutoWinLogViewer" Height="450" Width="800" Closed="Window_Closed">
+    <Grid>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"></RowDefinition>
+                <RowDefinition></RowDefinition>
+                <RowDefinition Height="Auto"></RowDefinition>
+                <RowDefinition Height="Auto"></RowDefinition>
+            </Grid.RowDefinitions>
+            <Menu Name="menuMain" Grid.Row="0">
+                <MenuItem Name="miNewLog" Header="Add line" Click="miAddLine_Click"></MenuItem>
+                <MenuItem Name="miSaveLog" Header="Save log" Click="miSaveLog_Click"></MenuItem>
+                <MenuItem Name="miOpenLogs" Header="Open logs" Click="miOpenLogs_Click"></MenuItem>
+                <MenuItem Name="miSortLogs" Header="Sort logs" Click="miSortLogs_Click" ></MenuItem>
+                <MenuItem Name="miClearLogs" Header="Clear logs" Click="miClearLogs_Click"></MenuItem>
+                <MenuItem Visibility="Collapsed" Name="miFilters" Header="Filters"></MenuItem>
+                <MenuItem Name="miShowListDisplayer" Header="Show List displayer" Click="miShowListDisplayer_Click"></MenuItem>
+            </Menu>
+            <DataGrid Grid.Row="1" Name="dgLogs" AutoGenerateColumns="True"></DataGrid>
+            
+            <DockPanel Grid.Row="2">
+                <TextBlock DockPanel.Dock="Left">Filter</TextBlock>
+                <CheckBox Name="chkUseRegEx" DockPanel.Dock="Right" ToolTip="tab to separate time, logEvent, category and note">Regular expression</CheckBox>
+                <CheckBox Name="chkCaseSensitive" DockPanel.Dock="Right">Case sensitive</CheckBox>
+                <TextBox Name="tboxFilter" TextChanged="tboxFilter_TextChanged" ToolTip="Text in time, logEvent, category, or note. Support | and &amp;"></TextBox>
+            </DockPanel>
+            <DockPanel Grid.Row="3">
+                <TextBlock>MaxLines</TextBlock>
+                <TextBox Name="txtMaxLines" Width="80">1000</TextBox>
+                <TextBlock Margin="10,0,0,0">Log File</TextBlock>
+                <TextBox Name="tboxLogStreamFile"></TextBox>
+            </DockPanel>
+        </Grid>
+    </Grid>
+</Window>

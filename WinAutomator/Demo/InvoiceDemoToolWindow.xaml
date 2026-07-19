@@ -1,0 +1,40 @@
+<Window x:Class="WinAutomator.Demo.InvoiceDemoToolWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="500"
+        Height="330"
+        MinWidth="360"
+        MinHeight="240"
+        ShowInTaskbar="True">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Border Padding="14,10"
+                Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}"
+                BorderBrush="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}"
+                BorderThickness="0,0,0,1">
+            <StackPanel>
+                <TextBlock x:Name="txtToolTitle" FontSize="18" FontWeight="SemiBold"/>
+                <TextBlock x:Name="txtToolSubtitle"
+                           Margin="0,3,0,0"
+                           Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"/>
+            </StackPanel>
+        </Border>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="bodyPanel" Margin="14"/>
+        </ScrollViewer>
+
+        <Border Grid.Row="2"
+                Padding="10,6"
+                Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}"
+                BorderBrush="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}"
+                BorderThickness="0,1,0,0">
+            <TextBlock x:Name="txtStatus" TextWrapping="Wrap"/>
+        </Border>
+    </Grid>
+</Window>

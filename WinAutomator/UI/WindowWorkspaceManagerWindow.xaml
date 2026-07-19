@@ -1,0 +1,183 @@
+<Window x:Class="WinAutomator.UI.WindowWorkspaceManagerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Window Workspaces"
+        Width="1500"
+        Height="820"
+        MinWidth="980"
+        MinHeight="560">
+    <DockPanel>
+        <ToolBar DockPanel.Dock="Top">
+            <Button Click="CaptureWorkspace_Click" Padding="8,3" ToolTip="Capture all visible working windows into a new workspace">Capture Workspace</Button>
+            <Button Click="AddWorkspace_Click" Padding="8,3" ToolTip="Create an empty workspace">New Empty</Button>
+            <Separator/>
+            <Button Click="Save_Click" Padding="8,3">Save</Button>
+            <Button Click="Reload_Click" Padding="8,3" ToolTip="Reload workspaces from disk">Reload</Button>
+        </ToolBar>
+
+        <StatusBar DockPanel.Dock="Bottom">
+            <TextBlock x:Name="txtStatus">Ready.</TextBlock>
+        </StatusBar>
+
+        <Grid Margin="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="410" MinWidth="300"/>
+                <ColumnDefinition Width="5"/>
+                <ColumnDefinition Width="*" MinWidth="560"/>
+            </Grid.ColumnDefinitions>
+
+            <GroupBox Header="Workspaces" Padding="5">
+                <DataGrid x:Name="workspaceGrid"
+                          AutoGenerateColumns="False"
+                          CanUserAddRows="False"
+                          CanUserDeleteRows="False"
+                          SelectionMode="Single"
+                          SelectionUnit="FullRow"
+                          SelectionChanged="WorkspaceGrid_SelectionChanged"
+                          CellEditEnding="Grid_CellEditEnding">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Name"
+                                            Binding="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                            SortMemberPath="Name"
+                                            Width="*"
+                                            MinWidth="110"/>
+                        <DataGridTextColumn Header="Windows"
+                                            Binding="{Binding Windows.Count}"
+                                            IsReadOnly="True"
+                                            Width="62"/>
+                        <DataGridTemplateColumn Header="Actions" Width="190">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Content="Apply" Click="ApplyWorkspaceRow_Click" Padding="6,2" Margin="0,0,4,0"/>
+                                        <Button Content="Recapture" Click="RecaptureWorkspaceRow_Click" Padding="6,2" Margin="0,0,4,0"/>
+                                        <Button Content="Delete" Click="DeleteWorkspaceRow_Click" Padding="6,2"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </GroupBox>
+
+            <GridSplitter Grid.Column="1"
+                          Width="5"
+                          HorizontalAlignment="Stretch"
+                          VerticalAlignment="Stretch"
+                          ResizeDirection="Columns"
+                          ResizeBehavior="PreviousAndNext"/>
+
+            <GroupBox Grid.Column="2" Header="Current Workspace" Padding="5">
+                <DockPanel>
+                    <ToolBar DockPanel.Dock="Bottom" Margin="0,5,0,0">
+                        <Button Click="CaptureWindow_Click" Padding="8,3" ToolTip="Wait five seconds, then capture the window under the pointer">Capture Window</Button>
+                        <Button Click="AddCurrentWindows_Click" Padding="8,3">Add Current Windows</Button>
+                        <Separator/>
+                        <Button Click="ApplyAll_Click" Padding="8,3">Apply All</Button>
+                        <Button Click="UpdateAll_Click" Padding="8,3" ToolTip="Update all recorded positions and sizes">Update All Positions/Sizes</Button>
+                    </ToolBar>
+
+                    <StackPanel DockPanel.Dock="Top" Margin="3,1,3,7">
+                        <TextBlock x:Name="txtCurrentWorkspace"
+                                   FontSize="15"
+                                   FontWeight="SemiBold"
+                                   Text="Select a workspace"/>
+                        <TextBlock Margin="0,3,0,0"
+                                   Text="Middle-click an editable field to refresh only that value. If its window cannot be resolved, move the pointer over the target during the five-second capture."
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"/>
+                    </StackPanel>
+
+                    <DataGrid x:Name="windowGrid"
+                              AutoGenerateColumns="False"
+                              CanUserAddRows="False"
+                              CanUserDeleteRows="False"
+                              FrozenColumnCount="2"
+                              SelectionMode="Extended"
+                              SelectionUnit="FullRow"
+                              PreviewMouseDown="WindowGrid_PreviewMouseDown"
+                              CellEditEnding="Grid_CellEditEnding"
+                              HorizontalScrollBarVisibility="Auto">
+                        <DataGrid.Columns>
+                            <DataGridCheckBoxColumn Header="On"
+                                                    Binding="{Binding Enabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                    SortMemberPath="Enabled"
+                                                    Width="38"/>
+                            <DataGridTextColumn Header="Name"
+                                                Binding="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                                SortMemberPath="Name"
+                                                Width="120"/>
+                            <DataGridTextColumn Header="Process"
+                                                Binding="{Binding ProcessName, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                                SortMemberPath="ProcessName"
+                                                Width="105"/>
+                            <DataGridTextColumn Header="Process Path"
+                                                Binding="{Binding ProcessPath, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                                SortMemberPath="ProcessPath"
+                                                Width="190"/>
+                            <DataGridCheckBoxColumn Header="Path"
+                                                    Binding="{Binding MatchProcessPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                    SortMemberPath="MatchProcessPath"
+                                                    Width="45"/>
+                            <DataGridTextColumn Header="Window Text"
+                                                Binding="{Binding WindowText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                                SortMemberPath="WindowText"
+                                                Width="190"/>
+                            <DataGridComboBoxColumn x:Name="windowTextMatchColumn"
+                                                    Header="Text Match"
+                                                    SelectedItemBinding="{Binding WindowTextMatchMode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                    SortMemberPath="WindowTextMatchMode"
+                                                    Width="105"/>
+                            <DataGridTextColumn Header="Class"
+                                                Binding="{Binding ClassName, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                                SortMemberPath="ClassName"
+                                                Width="170"/>
+                            <DataGridComboBoxColumn x:Name="classMatchColumn"
+                                                    Header="Class Match"
+                                                    SelectedItemBinding="{Binding ClassNameMatchMode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                    SortMemberPath="ClassNameMatchMode"
+                                                    Width="105"/>
+                            <DataGridTextColumn Header="X"
+                                                Binding="{Binding X, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                                SortMemberPath="X"
+                                                Width="65"/>
+                            <DataGridTextColumn Header="Y"
+                                                Binding="{Binding Y, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                                SortMemberPath="Y"
+                                                Width="65"/>
+                            <DataGridTextColumn Header="Width"
+                                                Binding="{Binding Width, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                                SortMemberPath="Width"
+                                                Width="70"/>
+                            <DataGridTextColumn Header="Height"
+                                                Binding="{Binding Height, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                                SortMemberPath="Height"
+                                                Width="70"/>
+                            <DataGridComboBoxColumn x:Name="windowStateColumn"
+                                                    Header="State"
+                                                    SelectedItemBinding="{Binding WindowState, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                    SortMemberPath="WindowState"
+                                                    Width="105"/>
+                            <DataGridTextColumn Header="Status"
+                                                Binding="{Binding LastStatus}"
+                                                IsReadOnly="True"
+                                                Width="220"/>
+                            <DataGridTemplateColumn Header="Actions" Width="240">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button Content="Refresh" Click="RefreshWindowRow_Click" Padding="6,2" Margin="0,0,4,0" ToolTip="Refresh all values from the live window"/>
+                                            <Button Content="Apply" Click="ApplyWindowRow_Click" Padding="6,2" Margin="0,0,4,0"/>
+                                            <Button Content="Locate" Click="LocateWindowRow_Click" Padding="6,2" Margin="0,0,4,0"/>
+                                            <Button Content="Delete" Click="DeleteWindowRow_Click" Padding="6,2"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </GroupBox>
+        </Grid>
+    </DockPanel>
+</Window>

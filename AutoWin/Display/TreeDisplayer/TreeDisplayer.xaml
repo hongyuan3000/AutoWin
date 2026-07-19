@@ -1,0 +1,151 @@
+﻿<UserControl x:Class="AutoWin.Display.TreeDisplayer"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:local="clr-namespace:AutoWin.Display"
+             mc:Ignorable="d" 
+             d:DesignHeight="450" d:DesignWidth="800">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="../DisplayResources.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        <ContextMenu x:Key="tviContextMenu" x:Shared="False">
+            <MenuItem Name="miSerialize" Header="Serialize"></MenuItem>
+            <MenuItem Name="miDeserialize" Header="Deserialize"></MenuItem>
+            <MenuItem Name="miNewWindow" Header="Open in new window"></MenuItem>
+            <MenuItem Name="miSetNull" Header="Set null"></MenuItem>
+            <MenuItem Name="miNewInstance" Header="Create new instance"></MenuItem>
+            <MenuItem Name="miUpgradeDowngrade" Header="Upgrade/downgrade" ToolTip="Create a new type instance and then try copy fields with same name."></MenuItem>
+            <MenuItem Name="miCopyFromResult" Header="Direct copy from results" ToolTip ="Select the result in result holders to get from"></MenuItem>
+            <Separator >
+                <Separator.Template>
+                    <ControlTemplate>
+                        <TextBlock VerticalAlignment="Center" FontWeight="Bold"  >Copy to results:</TextBlock>
+                    </ControlTemplate>
+                </Separator.Template>
+            </Separator>
+            <MenuItem Name="miDirectCopy" Header="Direct copy" ToolTip="For reference types, copy reference; for value types, copy value"></MenuItem>
+            <MenuItem Name="miClone" Header="Clone through IClonable"></MenuItem>
+            <MenuItem Name="miShallowClone" Header="Shallow clone" ToolTip="Memberwise clone"></MenuItem>
+            <MenuItem Name="miDeepClone" Header="Deep clone" ToolTip="Through serialization"></MenuItem>
+            <Separator></Separator>
+        </ContextMenu>
+        <ContextMenu x:Key="cm" x:Shared="False">
+            <MenuItem Header="new instance"></MenuItem>
+            <MenuItem Header="&#8592;"></MenuItem>
+            <MenuItem Header="&#8593;"></MenuItem>
+            <MenuItem Header="&#8594;"></MenuItem>
+            <MenuItem Header="&#8595;"></MenuItem>
+        </ContextMenu>
+        <Style x:Key="LinkButon" TargetType="Button" x:Shared="false">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <TextBlock TextDecorations="Underline">
+                <ContentPresenter /></TextBlock>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Foreground" Value="Blue" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="true">
+                    <Setter Property="Foreground" Value="Red" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid Background="{DynamicResource AutoWin.WindowBackgroundBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <ToolBarTray Name="trayMain" Grid.Row="0" HorizontalAlignment="Left">
+            <ToolBar Name="tbarMenu" ToolBarTray.IsLocked="False">
+                <Menu Name="menuMain" Visibility="{Binding ElementName=displayer, Path=MainMenuVisibility, Mode=TwoWay}" Grid.Row="0">
+                    <MenuItem Name="miRootNode" Header="Root" Click="miRootNode_Click">
+                        <MenuItem Name="miLoadAssembly" Header="Load assembly..."></MenuItem>
+                        <Separator></Separator>
+                        <MenuItem Name="miAddRootNewEmpty" Header="Add Node: Empty"></MenuItem>
+                        <MenuItem Name="miAddRootStaticType" Header="Add Node: Static Type"></MenuItem>
+                        <MenuItem Name="miAddRootResultQueue" Header="Add Node: Results"></MenuItem>
+                        <MenuItem Name="miAddRootMe" Header="Add me"></MenuItem>
+                        <MenuItem Name="miAddRootSharedVars" Header="Add Node: AW.SharedVars"></MenuItem>
+                        <MenuItem Name="miAddRootPersists" Header="Add Node: AW.PersistedVars"></MenuItem>
+                        <MenuItem Name="miRootList" Header="Roots list"></MenuItem>
+                        <Separator></Separator>
+                        <MenuItem Name="miAddRootLoad" Header="Load Nodes from files"></MenuItem>
+                        <MenuItem Name="miAddRootSave" Header="Save Nodes to files"></MenuItem>
+                        <MenuItem Name="miRefreshRootNodes" Header="Refresh Root Nodes"></MenuItem>
+                        <MenuItem Name="miClearRootNodes" Header="Clear Root Nodes"></MenuItem>
+                    </MenuItem>
+                    <MenuItem Name="miSettings" Header="Settings" Click="miSettings_Click">
+                        <MenuItem Name="miEditDisplaySettings" Header="Edit DisplaySettings"></MenuItem>
+                        <MenuItem Name="miEditDisplayTheme" Header="Edit DisplayTheme"></MenuItem>
+                        <Separator></Separator>
+                        <MenuItem Name="miLoadTheme" Header="Load Theme..."></MenuItem>
+                        <MenuItem Name="miSaveTheme" Header="Save Theme..."></MenuItem>
+                        <Separator></Separator>
+                        <MenuItem Name="miRestoreDefaultTheme" Header="Restore default theme"></MenuItem>
+                    </MenuItem>
+                    <d:MenuItem Name="miTest" Header="Test" Click="miTest_Click"></d:MenuItem>
+                </Menu>
+            </ToolBar>
+            <ToolBar Name="tbarStaticInLineMethods"  Visibility="Collapsed">
+                <d:Button>InLineMethodSample</d:Button>
+                <d:Button>InLineMethodSample</d:Button>
+                <d:Button>InLineMethodSample</d:Button>
+                <d:Button>InLineMethodSample</d:Button>
+                <d:Button>InLineMethodSample</d:Button>
+            </ToolBar>
+        </ToolBarTray>
+
+        <StackPanel Orientation="Horizontal" Grid.Row="0">
+            <!--<StackPanel Name="stackDynMethod" d:Width="40" ButtonBase.Click="stackDynMethod_Click" Orientation="Horizontal">
+                <StackPanel.Resources>
+                    <ControlTemplate x:Key="LinkButtonTemplate" TargetType="{x:Type Button}">
+                        <TextBlock TextDecorations="Baseline"  Margin="2,0,2,0">
+                            <ContentPresenter />
+                        </TextBlock>
+                    </ControlTemplate>
+                    <Style TargetType="Button">
+                        <Setter Property="Template" Value="{StaticResource LinkButtonTemplate}"></Setter>
+                        <Setter Property="Foreground" Value="Blue" />
+                        <Style.Triggers>
+                            <Trigger Property="IsMouseOver" Value="true">
+                                <Setter Property="Foreground" Value="Red" />
+                                <Setter Property="Cursor" Value="Hand" ></Setter>
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </StackPanel.Resources>
+            </StackPanel>-->
+        </StackPanel>
+        <Grid Name="grid2" Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" ></ColumnDefinition>
+            </Grid.ColumnDefinitions>
+            <TreeView  x:Name="tvMain" Grid.Column ="0"  MinWidth="100"  HorizontalAlignment="Stretch"
+                       Background="{DynamicResource AutoWin.PanelBackgroundBrush}"
+                       BorderBrush="{DynamicResource AutoWin.BorderBrush}">
+                <TreeView.ContextMenu>
+                    <ContextMenu Name="cmenuTreeView" MenuItem.Click="cmenuTreeView_Click">
+                        <Separator >
+                            <Separator.Template>
+                                <ControlTemplate>
+                                    <TextBlock VerticalAlignment="Center" FontWeight="Bold" >Tree ContextMenu</TextBlock>
+                                </ControlTemplate>
+                            </Separator.Template>
+                        </Separator>
+                        <MenuItem Name="cmiRestoreDefaultDisplaySettings" Header ="Restore default display settings"></MenuItem>
+                        <MenuItem Name="cmiNewTreeDisplayerWindow" Header ="New TreeDisplayer window"></MenuItem>
+                    </ContextMenu>
+                </TreeView.ContextMenu>
+            </TreeView >
+        </Grid>
+    </Grid>
+
+</UserControl>

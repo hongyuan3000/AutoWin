@@ -1,0 +1,708 @@
+<Window x:Class="AutoWin.ReflectionScript.WinReflectionScriptEditor"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Title="ReflectionScript Editor"
+        Height="900"
+        Width="1300"
+        MinHeight="700"
+        MinWidth="1000"
+        Closing="Window_Closing">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="150"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="3*"/>
+            <ColumnDefinition Width="8"/>
+            <ColumnDefinition Width="2*"/>
+        </Grid.ColumnDefinitions>
+
+        <DockPanel Grid.Row="0"
+                   Grid.ColumnSpan="3"
+                   Margin="0,0,0,8">
+            <ComboBox x:Name="comboScriptMembers"
+                      MinWidth="420"
+                      MaxWidth="760"
+                      HorizontalAlignment="Left"
+                      Margin="0,0,8,0"
+                      DisplayMemberPath="DisplayName"
+                      SelectionChanged="comboScriptMembers_SelectionChanged"/>
+            <Menu Margin="0"
+                   VerticalAlignment="Center">
+                <MenuItem x:Name="bttnNewMember"
+                          Header="New"
+                          InputGestureText="Ctrl+N"
+                          ToolTip="Create a temporary script for this editor session"
+                          Click="bttnNewMember_Click"/>
+                <MenuItem x:Name="bttnSaveMember"
+                          Header="Save"
+                          InputGestureText="Ctrl+S"
+                          ToolTip="Save current script back to the opened ReflectionScript extension member"
+                          Click="bttnSaveMember_Click"/>
+                <MenuItem x:Name="bttnSaveToMember"
+                          Header="Save To"
+                          ToolTip="Save current script to an existing ReflectionScript extension member"
+                          Click="bttnSaveToMember_Click"/>
+                <MenuItem x:Name="bttnSaveAsMember"
+                          Header="Save As"
+                          ToolTip="Save current script as a new ReflectionScript extension member"
+                          Click="bttnSaveAsMember_Click"/>
+            </Menu>
+        </DockPanel>
+
+        <DockPanel x:Name="panelFind"
+                   Grid.Row="2"
+                   Grid.ColumnSpan="3"
+                   Margin="0,0,0,8"
+                   Visibility="Collapsed">
+            <TextBlock Text="Find"
+                       VerticalAlignment="Center"
+                       Margin="0,0,8,0"/>
+            <TextBlock x:Name="blockFindStatus"
+                       DockPanel.Dock="Right"
+                       MinWidth="60"
+                       VerticalAlignment="Center"
+                       TextAlignment="Right"
+                       Margin="8,0,0,0"/>
+            <CheckBox x:Name="checkFindCase"
+                      DockPanel.Dock="Right"
+                      Content="Case"
+                      VerticalAlignment="Center"
+                      Margin="8,0,0,0"
+                      ToolTip="Match uppercase and lowercase exactly"
+                      Checked="checkFindCase_Changed"
+                      Unchecked="checkFindCase_Changed"/>
+            <Button x:Name="bttnCloseFind"
+                    DockPanel.Dock="Right"
+                    MinWidth="28"
+                    Padding="8,3"
+                    Margin="8,0,0,0"
+                    ToolTip="Hide find box (Esc)"
+                    Click="bttnCloseFind_Click">X</Button>
+            <Button x:Name="bttnFindPrevious"
+                    DockPanel.Dock="Right"
+                    MinWidth="70"
+                    Padding="8,3"
+                    Margin="8,0,0,0"
+                    ToolTip="Find previous match (Shift+F3)"
+                    Click="bttnFindPrevious_Click">Previous</Button>
+            <Button x:Name="bttnFindNext"
+                    DockPanel.Dock="Right"
+                    MinWidth="70"
+                    Padding="8,3"
+                    Margin="8,0,0,0"
+                    ToolTip="Find next match (F3)"
+                    Click="bttnFindNext_Click">Next</Button>
+            <TextBox x:Name="txtFind"
+                     Height="24"
+                     FontFamily="Consolas"
+                     FontSize="13"
+                     TextChanged="txtFind_TextChanged"
+                     KeyDown="txtFind_KeyDown"
+                     ToolTip="Search script text (Ctrl+F to focus, Enter/F3 for next, Shift+Enter/Shift+F3 for previous)"/>
+        </DockPanel>
+
+        <Grid Grid.Row="3"
+              Grid.Column="0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="58"/>
+                <RowDefinition Height="6"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <TextBlock Grid.Row="0"
+                       Text="Test values"
+                       Margin="0,0,0,4"/>
+            <TextBox x:Name="txtTestAssignments"
+                     Grid.Row="1"
+                     AcceptsReturn="True"
+                     FontFamily="Consolas"
+                     FontSize="13"
+                     HorizontalScrollBarVisibility="Auto"
+                     VerticalScrollBarVisibility="Auto"
+                     TextWrapping="NoWrap"
+                     ToolTip="Editor-only assignments that run before Run or Run Selection. These lines are not saved to the EM source."/>
+            <GridSplitter Grid.Row="2"
+                          Height="6"
+                          HorizontalAlignment="Stretch"
+                          ResizeDirection="Rows"/>
+            <TextBox x:Name="txtScript"
+                     Grid.Row="3"
+                     AcceptsReturn="True"
+                     AcceptsTab="True"
+                     FontFamily="Consolas"
+                     FontSize="14"
+                     HorizontalScrollBarVisibility="Auto"
+                     VerticalScrollBarVisibility="Auto"
+                     SelectionChanged="txtScript_SelectionChanged"
+                     TextChanged="txtScript_TextChanged"
+                     TextWrapping="NoWrap">
+                <TextBox.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="Undo"
+                                  Command="Undo"
+                                  CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                        <MenuItem Header="Redo"
+                                  Command="Redo"
+                                  CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                        <Separator/>
+                        <MenuItem Header="Cut"
+                                  Command="Cut"
+                                  CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                        <MenuItem Header="Copy"
+                                  Command="Copy"
+                                  CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                        <MenuItem Header="Paste"
+                                  Command="Paste"
+                                  CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                        <Separator/>
+                        <MenuItem Header="Select All"
+                                  Command="SelectAll"
+                                  CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                    </ContextMenu>
+                </TextBox.ContextMenu>
+            </TextBox>
+        </Grid>
+
+        <GridSplitter Grid.Row="3"
+                      Grid.Column="1"
+                      Width="8"
+                      HorizontalAlignment="Stretch"/>
+
+        <TabControl x:Name="tabRightPane"
+                    Grid.Row="3"
+                    Grid.Column="2"
+                    SelectionChanged="tabRightPane_SelectionChanged">
+            <TabItem Header="Hints">
+                <Grid>
+                    <ListBox x:Name="lboxHints"
+                             FontFamily="Consolas"
+                             PreviewKeyDown="lboxHints_PreviewKeyDown"
+                             SelectionChanged="lboxHints_SelectionChanged"/>
+                    <TextBlock x:Name="blockNoHints"
+                               Text="No matching hints"
+                               Foreground="#707070"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               IsHitTestVisible="False"
+                               Visibility="Collapsed"/>
+                </Grid>
+            </TabItem>
+            <TabItem Header="Host Info">
+                <DockPanel Margin="8">
+                    <Button x:Name="bttnShowHostTree"
+                            DockPanel.Dock="Top"
+                            HorizontalAlignment="Left"
+                            Padding="10,4"
+                            Margin="0,0,0,8"
+                            ToolTip="Display this host in a TreeDisplayer window"
+                            Click="bttnShowHostTree_Click">Show Host Tree</Button>
+                    <TextBox x:Name="blockHost"
+                             IsReadOnly="True"
+                             BorderThickness="0"
+                             Background="Transparent"
+                             TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto"/>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="Member Info">
+                <DockPanel Margin="8">
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <Button x:Name="bttnReclassifyMainFork"
+                                Padding="10,4"
+                                Margin="0,0,8,0"
+                                ToolTip="Rename the selected main-fork EM into an explicit fork"
+                                Click="bttnReclassifyMainFork_Click">Reclassify Main Fork</Button>
+                        <Button x:Name="bttnIdentityReport"
+                                Padding="10,4"
+                                ToolTip="Show EM identity roots, forks, fingerprints, and suggested repairs"
+                                Click="bttnIdentityReport_Click">Identity Report</Button>
+                    </WrapPanel>
+                    <TextBox x:Name="blockMemberInfo"
+                             IsReadOnly="True"
+                             BorderThickness="0"
+                             Background="Transparent"
+                             FontFamily="Consolas"
+                             TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto"/>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="Tools">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="8">
+                        <StackPanel.Resources>
+                            <Style TargetType="Button">
+                                <Setter Property="HorizontalAlignment" Value="Stretch"/>
+                                <Setter Property="HorizontalContentAlignment" Value="Left"/>
+                                <Setter Property="Padding" Value="10,5"/>
+                                <Setter Property="Margin" Value="0,0,0,5"/>
+                            </Style>
+                        </StackPanel.Resources>
+                        <Button x:Name="bttnShowFind" Click="bttnShowFind_Click">Find</Button>
+                        <Button x:Name="bttnOpenManual" Click="bttnOpenManual_Click">Open Manual</Button>
+                        <Button x:Name="bttnAiAssist" Click="bttnAiAssist_Click">AI Assist</Button>
+                        <Separator Margin="0,3,0,8"/>
+                        <Button x:Name="bttnExportPrototypePackage" Click="bttnExportPrototypePackage_Click">Export Prototype Package...</Button>
+                        <Button x:Name="bttnBuildPrototypeCandidate" Click="bttnBuildPrototypeCandidate_Click">Build Prototype Candidate...</Button>
+                        <Button x:Name="bttnBuildAndPromotePrototypeCandidate" Click="bttnBuildAndPromotePrototypeCandidate_Click">Build and Promote Prototype...</Button>
+                        <Button x:Name="bttnCompilePrototypePackage" Click="bttnCompilePrototypePackage_Click">Compile Prototype Package...</Button>
+                        <Button x:Name="bttnInspectPrototypePackage" Click="bttnInspectPrototypePackage_Click">Inspect Prototype Package...</Button>
+                        <Button x:Name="bttnRestorePrototypeSnapshot" Click="bttnRestorePrototypeSnapshot_Click">Restore From Prototype Snapshot...</Button>
+                        <Button x:Name="bttnRollbackPrototypePromotion" Click="bttnRollbackPrototypePromotion_Click">Rollback Last Promotion...</Button>
+                        <Button x:Name="bttnPromoteCurrentHostToCompiledType" Click="bttnPromoteCurrentHostToCompiledType_Click">Promote Current Host to Compiled Type...</Button>
+                        <Button x:Name="bttnLoadExternalPrototypeCandidate" Click="bttnLoadExternalPrototypeCandidate_Click">Load External Prototype Candidate...</Button>
+                        <Button x:Name="bttnPrototypeCandidates" Click="bttnPrototypeCandidates_Click">Prototype Candidates...</Button>
+                        <Button x:Name="bttnShowHostEvolutionHistory" Click="bttnShowHostEvolutionHistory_Click">Host Evolution History</Button>
+                        <Button x:Name="bttnPrunePrototypeCandidates" Click="bttnPrunePrototypeCandidates_Click">Prune Prototype Candidates...</Button>
+                        <Button x:Name="bttnLocatePrototypeScriptSource" Click="bttnLocatePrototypeScriptSource_Click">Locate Script Source...</Button>
+                        <Button x:Name="bttnInspectEmLibrary" Click="bttnInspectEmLibrary_Click">Inspect EM Library...</Button>
+                        <Button x:Name="bttnOpenEmLibraryScript" Click="bttnOpenEmLibraryScript_Click">Open EM Library Script...</Button>
+                        <Button x:Name="bttnInsertDemoEmScript" Click="bttnInsertDemoEmScript_Click">Insert Demo EM</Button>
+                        <Separator Margin="0,3,0,8"/>
+                        <CheckBox x:Name="bttnShowCompletionDiagnostics"
+                                  Margin="4,2,0,8"
+                                  Click="bttnShowCompletionDiagnostics_Click">Show Completion Diagnostics</CheckBox>
+                        <Button x:Name="bttnCopyDiagnostics" Click="bttnCopyDiagnostics_Click">Copy Diagnostics</Button>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="Import/Share">
+                <StackPanel Margin="8">
+                    <StackPanel.Resources>
+                        <Style TargetType="Button">
+                            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+                            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+                            <Setter Property="Padding" Value="10,5"/>
+                            <Setter Property="Margin" Value="0,0,0,6"/>
+                        </Style>
+                    </StackPanel.Resources>
+                    <Button x:Name="bttnImportFromHost" Click="bttnImportFromHost_Click">Import From Host</Button>
+                    <Button x:Name="bttnReceiveFromHostToReceptor" Click="bttnReceiveFromHostToReceptor_Click">Receive From otherHost To Receptor</Button>
+                    <Button x:Name="bttnImportDemoExtensionMembers" Click="bttnImportDemoExtensionMembers_Click">Import Demo EM</Button>
+                    <Button x:Name="bttnInsertEncounterDemoScript" Click="bttnInsertEncounterDemoScript_Click">Insert Encounter Demo</Button>
+                </StackPanel>
+            </TabItem>
+            <TabItem x:Name="tabPolicy"
+                     Header="Policy">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top"
+                                Margin="0,0,0,6">
+                        <WrapPanel HorizontalAlignment="Stretch"
+                                   Margin="0,0,0,2">
+                            <TextBlock Text="Preset"
+                                       Width="52"
+                                       Margin="0,3,8,6"
+                                       FontWeight="SemiBold"/>
+                            <ComboBox x:Name="comboPolicyPreset"
+                                      Width="220"
+                                      SelectedIndex="1"
+                                      Margin="0,0,8,6"
+                                      ToolTip="Choose a policy preset to apply to this host">
+                                <ComboBoxItem Tag="MakeLocal">Make Local</ComboBoxItem>
+                                <ComboBoxItem Tag="MakeForeignStrict">Make Foreign Strict</ComboBoxItem>
+                                <ComboBoxItem Tag="MakeForeignEmExchangeStrict">Foreign EM Exchange Strict</ComboBoxItem>
+                                <ComboBoxItem Tag="ApproveDisplayedDataRead">Approve Data R</ComboBoxItem>
+                                <ComboBoxItem Tag="ApproveDisplayedDataReadWrite">Approve Data RW</ComboBoxItem>
+                                <ComboBoxItem Tag="ApproveDataMethods">Approve Data Methods</ComboBoxItem>
+                                <ComboBoxItem Tag="ApprovePeerExtensionMembers">Approve Peer EM</ComboBoxItem>
+                                <ComboBoxItem Tag="ApproveCurrentHostAssembly">Approve Host Assembly</ComboBoxItem>
+                                <ComboBoxItem Tag="RequireSafeReflectionScriptEm">Require Safe EM</ComboBoxItem>
+                                <ComboBoxItem Tag="AllowUnverifiedExtensionMemberImport">Allow Unverified EM</ComboBoxItem>
+                            </ComboBox>
+                            <Button x:Name="bttnApplyPolicyPreset"
+                                    MinWidth="60"
+                                    Padding="8,3"
+                                    Margin="0,0,8,6"
+                                    ToolTip="Apply selected policy preset immediately"
+                                    Click="bttnApplyPolicyPreset_Click">Apply</Button>
+                        </WrapPanel>
+                        <WrapPanel HorizontalAlignment="Stretch"
+                                   Margin="0,0,0,2">
+                            <TextBlock Text="Dyn"
+                                       Width="52"
+                                       Margin="0,3,8,6"
+                                       FontWeight="SemiBold"/>
+                            <Button x:Name="bttnAllowPolicyRead"
+                                    MinWidth="64"
+                                    Padding="8,3"
+                                    Margin="0,0,8,6"
+                                    ToolTip="Allow read on the selected Dyn policy line"
+                                    Click="bttnAllowPolicyRead_Click">Allow R</Button>
+                            <Button x:Name="bttnAllowPolicyReadWrite"
+                                    MinWidth="72"
+                                    Padding="8,3"
+                                    Margin="0,0,8,6"
+                                    ToolTip="Allow read/write on the selected Dyn policy line"
+                                    Click="bttnAllowPolicyReadWrite_Click">Allow RW</Button>
+                            <Button x:Name="bttnAllowPolicyExecute"
+                                    MinWidth="72"
+                                    Padding="8,3"
+                                    Margin="0,0,8,6"
+                                    ToolTip="Allow execute on the selected Dyn policy line"
+                                    Click="bttnAllowPolicyExecute_Click">Allow Exe</Button>
+                            <Button x:Name="bttnAllowPolicyPeerShare"
+                                    MinWidth="92"
+                                    Padding="8,3"
+                                    Margin="0,0,8,6"
+                                    ToolTip="Allow peer share on the selected extension-member policy line"
+                                    Click="bttnAllowPolicyPeerShare_Click">Allow Share</Button>
+                            <Button x:Name="bttnRemovePolicyRule"
+                                    MinWidth="86"
+                                    Padding="8,3"
+                                    Margin="0,0,8,6"
+                                    ToolTip="Remove the explicit rule for the selected Dyn policy line"
+                                    Click="bttnRemovePolicyRule_Click">Remove Rule</Button>
+                        </WrapPanel>
+                        <WrapPanel HorizontalAlignment="Stretch"
+                                   Margin="0,0,0,2">
+                            <TextBlock Text="App"
+                                       Width="52"
+                                       Margin="0,3,8,6"
+                                       FontWeight="SemiBold"/>
+                            <TextBox x:Name="txtAppLaunchRule"
+                                     Width="180"
+                                     Height="24"
+                                     Margin="0,0,8,6"
+                                     ToolTip="Executable name or full path for a policy app launch allow rule, such as notepad.exe or C:\Path\App.exe"/>
+                            <ComboBox x:Name="comboAppLaunchArgumentMode"
+                                      Width="120"
+                                      Height="24"
+                                      SelectedIndex="0"
+                                      Margin="0,0,8,6"
+                                      ToolTip="Choose how arguments are controlled for the app launch rule">
+                                <ComboBoxItem Tag="AnyArguments">Any Args</ComboBoxItem>
+                                <ComboBoxItem Tag="NoArguments">No Args</ComboBoxItem>
+                                <ComboBoxItem Tag="StartsWith">Args Start</ComboBoxItem>
+                            </ComboBox>
+                            <TextBox x:Name="txtAppLaunchArguments"
+                                     Width="150"
+                                     Height="24"
+                                     Margin="0,0,8,6"
+                                     ToolTip="Arguments to test, or the required argument prefix when Args Start is selected"/>
+                            <Button x:Name="bttnAppNoArgsPreset"
+                                    MinWidth="68"
+                                    Padding="8,3"
+                                    Margin="0,0,8,6"
+                                    ToolTip="Set app argument policy to No Args and clear the argument/prefix box"
+                                    Click="bttnAppNoArgsPreset_Click">No Args</Button>
+                            <Button x:Name="bttnAppArgsStartPreset"
+                                    MinWidth="76"
+                                    Padding="8,3"
+                                    Margin="0,0,8,6"
+                                    ToolTip="Set app argument policy to Args Start using the current argument/prefix text"
+                                    Click="bttnAppArgsStartPreset_Click">Args Start</Button>
+                            <Button x:Name="bttnAddAppLaunchRule"
+                                    MinWidth="76"
+                                    Padding="8,3"
+                                    Margin="0,0,8,6"
+                                    ToolTip="Allow foreign scripts on this host to start the typed executable name or full path with the selected argument rule"
+                                    Click="bttnAddAppLaunchRule_Click">Add App</Button>
+                            <Button x:Name="bttnRemoveAppLaunchRule"
+                                    MinWidth="92"
+                                    Padding="8,3"
+                                    Margin="0,0,8,6"
+                                    ToolTip="Remove the typed app launch allow rule, or the selected app rule line if the box is empty"
+                                    Click="bttnRemoveAppLaunchRule_Click">Remove App</Button>
+                            <Button x:Name="bttnTestAppLaunchRule"
+                                    MinWidth="78"
+                                    Padding="8,3"
+                                    Margin="0,0,8,6"
+                                    ToolTip="Test whether the typed executable name or full path would be allowed; this does not start the app"
+                                    Click="bttnTestAppLaunchRule_Click">Test App</Button>
+                            <Button x:Name="bttnShowAppLaunchAudit"
+                                    MinWidth="86"
+                                    Padding="8,3"
+                                    Margin="0,0,8,6"
+                                    ToolTip="Show app launch audit entries for this host in the output box"
+                                    Click="bttnShowAppLaunchAudit_Click">App Audit</Button>
+                            <Button x:Name="bttnClearAppLaunchAudit"
+                                    MinWidth="96"
+                                    Padding="8,3"
+                                    Margin="0,0,8,6"
+                                    ToolTip="Clear app launch audit entries for this host"
+                                    Click="bttnClearAppLaunchAudit_Click">Clear Audit</Button>
+                        </WrapPanel>
+                        <WrapPanel HorizontalAlignment="Stretch">
+                            <TextBlock Text="Files"
+                                       Width="52"
+                                       Margin="0,3,8,6"
+                                       FontWeight="SemiBold"/>
+                            <Button x:Name="bttnCopyPolicyJson"
+                                    MinWidth="90"
+                                    Padding="8,3"
+                                    Margin="0,0,8,6"
+                                    ToolTip="Copy current access policy JSON to the clipboard"
+                                    Click="bttnCopyPolicyJson_Click">Copy Policy</Button>
+                            <Button x:Name="bttnLoadPolicyJson"
+                                    MinWidth="90"
+                                    Padding="8,3"
+                                    Margin="0,0,8,6"
+                                    ToolTip="Load access policy JSON from the clipboard and attach it to this host"
+                                    Click="bttnLoadPolicyJson_Click">Load Policy</Button>
+                            <Button x:Name="bttnSavePolicyFile"
+                                    MinWidth="90"
+                                    Padding="8,3"
+                                    Margin="0,0,8,6"
+                                    ToolTip="Save current access policy JSON to a file"
+                                    Click="bttnSavePolicyFile_Click">Save File</Button>
+                            <Button x:Name="bttnLoadPolicyFile"
+                                    MinWidth="90"
+                                    Padding="8,3"
+                                    Margin="0,0,8,6"
+                                    ToolTip="Load access policy JSON from a file and attach it to this host"
+                                    Click="bttnLoadPolicyFile_Click">Load File</Button>
+                            <Button x:Name="bttnShareExtensionMembers"
+                                    MinWidth="90"
+                                    Padding="8,3"
+                                    Margin="0,0,8,6"
+                                    ToolTip="Copy peer-shareable extension member clones to the clipboard"
+                                    Click="bttnShareExtensionMembers_Click">Share EM</Button>
+                            <Button x:Name="bttnReceiveExtensionMembers"
+                                    MinWidth="90"
+                                    Padding="8,3"
+                                    Margin="0,0,0,6"
+                                    ToolTip="Preview and receive peer-shared ReflectionScript extension member clones from the clipboard"
+                                    Click="bttnReceiveExtensionMembers_Click">Receive EM</Button>
+                        </WrapPanel>
+                    </StackPanel>
+                    <TextBox x:Name="txtPolicy"
+                             IsReadOnly="True"
+                             FontFamily="Consolas"
+                             FontSize="12"
+                             HorizontalScrollBarVisibility="Auto"
+                             VerticalScrollBarVisibility="Auto"
+                             TextWrapping="NoWrap"/>
+                </DockPanel>
+            </TabItem>
+            <TabItem x:Name="tabReceptor"
+                     Header="Receptor">
+                <DockPanel>
+                    <WrapPanel DockPanel.Dock="Top"
+                               Margin="0,0,0,6">
+                        <Button x:Name="bttnRefreshReceptor"
+                                MinWidth="64"
+                                Padding="8,3"
+                                Margin="0,0,8,6"
+                                ToolTip="Refresh pending EM receptor offers"
+                                Click="bttnRefreshReceptor_Click">Refresh</Button>
+                        <Button x:Name="bttnShowReceptorSafetyReport"
+                                MinWidth="64"
+                                Padding="8,3"
+                                Margin="0,0,8,6"
+                                ToolTip="Show a compact safety report for the selected EM receptor offer"
+                                Click="bttnShowReceptorSafetyReport_Click">Safety</Button>
+                        <Button x:Name="bttnAcceptReceptorOffer"
+                                MinWidth="64"
+                                Padding="8,3"
+                                Margin="0,0,8,6"
+                                ToolTip="Accept the selected EM receptor offer and import its importable ReflectionScript EMs"
+                                Click="bttnAcceptReceptorOffer_Click">Accept</Button>
+                        <Button x:Name="bttnTryRunReceptorOffer"
+                                MinWidth="64"
+                                Padding="8,3"
+                                Margin="0,0,8,6"
+                                ToolTip="Temporarily overlay the selected offer, run one member, and restore the host's EMs"
+                                Click="bttnTryRunReceptorOffer_Click">Try Run</Button>
+                        <Button x:Name="bttnRejectReceptorOffer"
+                                MinWidth="64"
+                                Padding="8,3"
+                                Margin="0,0,8,6"
+                                ToolTip="Reject the selected EM receptor offer without importing it"
+                                Click="bttnRejectReceptorOffer_Click">Reject</Button>
+                        <Button x:Name="bttnRemoveReceptorOffer"
+                                MinWidth="70"
+                                Padding="8,3"
+                                Margin="0,0,8,6"
+                                ToolTip="Remove the selected EM receptor offer from this host"
+                                Click="bttnRemoveReceptorOffer_Click">Remove</Button>
+                        <Button x:Name="bttnClearReceptorOffers"
+                                MinWidth="56"
+                                Padding="8,3"
+                                Margin="0,0,0,6"
+                                ToolTip="Clear all EM receptor offers from this host"
+                                Click="bttnClearReceptorOffers_Click">Clear</Button>
+                    </WrapPanel>
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="2*"/>
+                            <RowDefinition Height="6"/>
+                            <RowDefinition Height="3*"/>
+                        </Grid.RowDefinitions>
+                        <ListBox x:Name="lboxReceptorOffers"
+                                 Grid.Row="0"
+                                 FontFamily="Consolas"
+                                 HorizontalContentAlignment="Stretch"
+                                 SelectionChanged="lboxReceptorOffers_SelectionChanged"/>
+                        <GridSplitter Grid.Row="1"
+                                      Height="6"
+                                      HorizontalAlignment="Stretch"/>
+                        <TextBox x:Name="txtReceptorReport"
+                                 Grid.Row="2"
+                                 IsReadOnly="True"
+                                 FontFamily="Consolas"
+                                 FontSize="12"
+                                 HorizontalScrollBarVisibility="Auto"
+                                 VerticalScrollBarVisibility="Auto"
+                                 TextWrapping="NoWrap"/>
+                    </Grid>
+                </DockPanel>
+            </TabItem>
+        </TabControl>
+
+        <Grid Grid.Row="4"
+              Grid.ColumnSpan="3"
+              Margin="0,8,0,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <Border x:Name="borderSignatureHelp"
+                    Grid.Row="0"
+                    BorderBrush="#6F95C8"
+                    BorderThickness="1"
+                    Background="#EFF6FF"
+                    MaxHeight="116"
+                    Padding="8,4"
+                    Margin="0,0,0,6"
+                    Visibility="Collapsed"
+                    PreviewMouseWheel="signatureHelp_PreviewMouseWheel">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top"
+                               Text="Parameter Help"
+                               FontWeight="SemiBold"
+                               Foreground="#254E7B"
+                               Margin="0,0,0,3"/>
+                    <RichTextBox x:Name="blockSignatureHelp"
+                                 IsReadOnly="True"
+                                 IsDocumentEnabled="False"
+                                 BorderThickness="0"
+                                 Background="Transparent"
+                                 Padding="0"
+                                 VerticalScrollBarVisibility="Auto"
+                                 FontFamily="Consolas"
+                                 FontSize="12"
+                                 ToolTip="Mouse wheel scrolls overloads when the pointer is over this box."
+                                 PreviewKeyDown="signatureHelp_PreviewKeyDown">
+                        <FlowDocument PagePadding="0">
+                            <Paragraph Margin="0"/>
+                        </FlowDocument>
+                    </RichTextBox>
+                </DockPanel>
+            </Border>
+            <Border BorderBrush="#D0D0D0"
+                    Grid.Row="1"
+                    BorderThickness="1"
+                    Padding="8,4">
+                <TextBox x:Name="blockDiagnostics"
+                         IsReadOnly="True"
+                         BorderThickness="0"
+                         Background="Transparent"
+                         Padding="0"
+                         TextWrapping="Wrap"
+                         FontFamily="Consolas"
+                         FontSize="12"/>
+            </Border>
+        </Grid>
+
+        <ToolBarTray Grid.Row="5"
+                     Grid.ColumnSpan="3"
+                     HorizontalAlignment="Right"
+                     IsLocked="True"
+                     Margin="0,8,0,8">
+            <ToolBar Padding="0"
+                     ToolBarTray.IsLocked="True">
+                <Button x:Name="bttnRun"
+                        MinWidth="86"
+                        Padding="10,4"
+                        ToolTip="Run script (Ctrl+Enter)"
+                        Click="bttnRun_Click">
+                    <StackPanel Orientation="Horizontal"
+                                VerticalAlignment="Center">
+                        <Polygon Points="0,0 0,12 11,6"
+                                 Width="11"
+                                 Height="12"
+                                 Fill="#008000"
+                                 Stretch="Fill"
+                                 Margin="0,0,7,0"/>
+                        <TextBlock Text="Run"/>
+                    </StackPanel>
+                </Button>
+                <Separator/>
+                <Menu Background="Transparent"
+                      VerticalAlignment="Center">
+                    <MenuItem ToolTip="More run and output commands">
+                        <MenuItem.Header>
+                            <StackPanel Orientation="Horizontal"
+                                        VerticalAlignment="Center">
+                                <TextBlock Text="Run Options"/>
+                                <TextBlock Text=" v"
+                                           Margin="6,0,0,0"/>
+                            </StackPanel>
+                        </MenuItem.Header>
+                        <MenuItem Header="Run Script"
+                                  ToolTip="Run script (Ctrl+Enter)"
+                                  Click="bttnRun_Click"/>
+                        <MenuItem Header="Run Selection"
+                                  ToolTip="Run selection or current line (Ctrl+Shift+Enter)"
+                                  Click="bttnRunSelection_Click"/>
+                        <MenuItem x:Name="bttnGoToError"
+                                  Header="Go To Error"
+                                  IsEnabled="False"
+                                  ToolTip="Move the caret to the latest runtime error location"
+                                  Click="bttnGoToError_Click"/>
+                        <Separator/>
+                        <MenuItem x:Name="bttnAddReturnToResults"
+                                  Header="Add Return To RunResult"
+                                  ToolTip="When a run succeeds, append its return value to the shared RunResult clipboard"
+                                  Click="bttnAddReturnToResults_Click">
+                            <MenuItem.Icon>
+                                <TextBlock x:Name="iconAddReturnToResults"
+                                           Text="✓"
+                                           Width="16"
+                                           TextAlignment="Center"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem x:Name="bttnSetMaxResults"
+                                  Header="Set Max RunResults..."
+                                  ToolTip="Set the maximum number of shared RunResult clipboard entries to keep. Default is 1000."
+                                  Click="bttnSetMaxResults_Click"/>
+                        <MenuItem x:Name="bttnCopyResults"
+                                  Header="Copy RunResult Summary"
+                                  ToolTip="Copy a text summary of the shared RunResult clipboard to the Windows clipboard"
+                                  Click="bttnCopyResults_Click"/>
+                        <MenuItem x:Name="bttnClearResults"
+                                  Header="Clear RunResults"
+                                  ToolTip="Clear the shared RunResult clipboard"
+                                  Click="bttnClearResults_Click"/>
+                        <Separator/>
+                        <MenuItem Header="Copy Output"
+                                  ToolTip="Copy the full run output text to the clipboard"
+                                  Click="bttnCopyOutput_Click"/>
+                        <MenuItem Header="Clear Output"
+                                  ToolTip="Clear the run output text"
+                                  Click="bttnClearOutput_Click"/>
+                    </MenuItem>
+                </Menu>
+            </ToolBar>
+        </ToolBarTray>
+
+        <TextBox x:Name="txtOutput"
+                 Grid.Row="6"
+                 Grid.ColumnSpan="3"
+                 IsReadOnly="True"
+                 FontFamily="Consolas"
+                 FontSize="13"
+                 VerticalScrollBarVisibility="Auto"
+                 TextWrapping="Wrap"/>
+    </Grid>
+</Window>
+

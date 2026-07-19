@@ -1,0 +1,45 @@
+<Window x:Class="AutoWin.ReflectionScript.WinReflectionScriptGoalStatementEditor"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="ReflectionScript Goal Statement"
+        Height="360"
+        Width="620"
+        MinHeight="280"
+        MinWidth="520"
+        WindowStartupLocation="CenterOwner">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock x:Name="blockGoalTarget"
+                   Grid.Row="0"
+                   TextWrapping="Wrap"
+                   Margin="0,0,0,8"/>
+
+        <TextBox x:Name="txtGoal"
+                 Grid.Row="1"
+                 AcceptsReturn="True"
+                 FontFamily="Consolas"
+                 FontSize="13"
+                 VerticalScrollBarVisibility="Auto"
+                 TextWrapping="Wrap"
+                 ToolTip="Describe the current intended goal for this DynHost graph. AI Assist includes this root goal statement when policy allows it."/>
+
+        <StackPanel Grid.Row="2"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Margin="0,12,0,0">
+            <Button MinWidth="80"
+                    Padding="10,4"
+                    Margin="0,0,8,0"
+                    IsDefault="True"
+                    Click="bttnSave_Click">Save</Button>
+            <Button MinWidth="80"
+                    Padding="10,4"
+                    IsCancel="True">Cancel</Button>
+        </StackPanel>
+    </Grid>
+</Window>

@@ -1,0 +1,40 @@
+﻿<Window x:Class="AutoWin.Display.WinDictDisplayer"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:AutoWin.Display"
+        mc:Ignorable="d"
+        Title="Dictionary Displayer" Height="800" Width="1200" MinHeight="360" MinWidth="640"
+        Background="{DynamicResource AutoWin.WindowBackgroundBrush}"
+        FontFamily="Segoe UI" FontSize="13"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        WindowStartupLocation="CenterOwner">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="WinShellResources.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+    <Grid Margin="8" Name="gridMain" Background="{DynamicResource AutoWin.WindowBackgroundBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"></RowDefinition>
+            <RowDefinition Height="*"></RowDefinition>
+            <RowDefinition Height="Auto"></RowDefinition>
+        </Grid.RowDefinitions>
+        <TextBlock Name="blockPrompt" Style="{StaticResource AutoWinPromptTextStyle}" Visibility="Collapsed" Margin="0,0,0,8">
+            Prompt
+        </TextBlock>
+        <local:HeaderFrame x:Name="frame" Grid.Row="1"></local:HeaderFrame>
+        <Border x:Name="borderButtons" Grid.Row="2" Style="{StaticResource AutoWinDialogFooterStyle}" Margin="0,8,0,0" Visibility="Collapsed">
+            <WrapPanel x:Name="dockButtons" Style="{StaticResource AutoWinDialogFooterPanelStyle}">
+                <WrapPanel.Resources>
+                    <Style TargetType="Button" BasedOn="{StaticResource AutoWinDialogButtonStyle}" />
+                </WrapPanel.Resources>
+                <!--<Button Name="bttnOk" Click="bttnOk_Click" MinWidth="80">Ok</Button>-->
+                <Button Name="bttnCancel" Click="bttnCancel_Click" IsCancel="True">Cancel</Button>
+            </WrapPanel>
+        </Border>
+    </Grid>
+</Window>

@@ -1,0 +1,609 @@
+<Window x:Class="WinAutomator.UI.WinAutomatorEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:recording="clr-namespace:WinAutomator.Recording"
+        Title="WinAutomator Recorder"
+        Width="1040"
+        Height="820"
+        MinWidth="760"
+        MinHeight="560">
+    <DockPanel>
+        <ToolBar DockPanel.Dock="Top">
+            <Button Click="OpenRecording_Click" ToolTip="Open a saved recording">Open</Button>
+            <Button Click="SaveRecording_Click" ToolTip="Save this recording">Save</Button>
+            <Button Click="SaveRecordingAs_Click" ToolTip="Save this recording with a new name">Save As</Button>
+            <Separator/>
+            <ComboBox x:Name="comboCaptureMode"
+                      Width="112"
+                      VerticalContentAlignment="Center"
+                      ToolTip="Recording mode"/>
+            <ComboBox x:Name="comboInsertMode"
+                      Width="118"
+                      Margin="6,0,0,0"
+                      VerticalContentAlignment="Center"
+                      ToolTip="Where captured steps are inserted"/>
+            <Button x:Name="btnRecordToggle" Click="RecordToggle_Click">Record</Button>
+            <Separator/>
+            <Button x:Name="btnRun" Click="Run_Click">Run</Button>
+            <Button x:Name="btnRunSelected" Click="RunSelected_Click">Run Selected</Button>
+            <Button x:Name="btnAddAsExtensionMember" Click="AddAsExtensionMember_Click">Add as EM</Button>
+            <Separator/>
+            <Button x:Name="btnScriptPreview" Click="ScriptPreview_Click">Script</Button>
+            <Separator/>
+            <CheckBox x:Name="chkAutoInsertWait"
+                      VerticalAlignment="Center"
+                      IsChecked="True"
+                      Content="Auto wait"/>
+            <TextBox x:Name="txtAutoWaitMilliseconds"
+                     Width="64"
+                     Margin="6,0,0,0"
+                     Text="500"
+                     VerticalContentAlignment="Center"
+                     ToolTip="Milliseconds for automatically inserted wait steps"/>
+            <Button x:Name="btnSettings"
+                    Margin="8,0,0,0"
+                    Click="Settings_Click"
+                    ToolTip="Edit WinAutomator global settings">Settings</Button>
+            <Separator/>
+            <TextBlock Text="Image name" VerticalAlignment="Center"/>
+            <TextBox x:Name="txtNextImageBaseName"
+                     Width="160"
+                     Margin="6,0,0,0"
+                     VerticalContentAlignment="Center"
+                     ToolTip="Optional base EM name for the next screen capture. You can edit this after first CapsLock and before second CapsLock."/>
+            <Button x:Name="btnNextImage"
+                    Margin="6,0,0,0"
+                    Click="NextImage_Click"
+                    ToolTip="Cycle selected step through existing captured image sets">Next Image</Button>
+            <Separator/>
+            <CheckBox x:Name="chkCaptureWheel"
+                      VerticalAlignment="Center"
+                      IsChecked="True"
+                      Content="Wheel"/>
+            <CheckBox x:Name="chkCaptureShift"
+                      Margin="6,0,0,0"
+                      VerticalAlignment="Center"
+                      IsChecked="True"
+                      Content="Shift"/>
+        </ToolBar>
+
+        <StatusBar DockPanel.Dock="Bottom">
+            <TextBlock x:Name="txtStatus">Ready.</TextBlock>
+        </StatusBar>
+
+        <Grid Margin="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="380" MinWidth="300"/>
+                <ColumnDefinition Width="6"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="210"/>
+                </Grid.RowDefinitions>
+                <GroupBox Header="Steps">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button Click="MoveStepUp_Click" MinWidth="64">Up</Button>
+                            <Button Click="MoveStepDown_Click" MinWidth="64" Margin="6,0,0,0">Down</Button>
+                            <Button Click="DeleteStep_Click" MinWidth="64" Margin="6,0,0,0">Delete</Button>
+                        </StackPanel>
+                    <ListBox x:Name="listSteps"
+                             SelectionMode="Extended"
+                             SelectionChanged="ListSteps_SelectionChanged">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate DataType="{x:Type recording:RecordedStep}">
+                                <Grid Margin="2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="38"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Number}" FontWeight="SemiBold"/>
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock>
+                                            <Run Text="{Binding DisplayTargetName}"/>
+                                            <Run Text=" "/>
+                                            <Run Text="{Binding DisplayActionName}"/>
+                                        </TextBlock>
+                                        <TextBlock Text="{Binding CoordinateMode}"
+                                                   FontSize="11"
+                                                   Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"/>
+                                        <TextBlock Text="{Binding Origin}"
+                                                   FontSize="10"
+                                                   Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"/>
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    </DockPanel>
+                </GroupBox>
+                <GroupBox Grid.Row="1" Header="Targets" Margin="0,10,0,0">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,6,0,0">
+                            <Button Click="NewTarget_Click" MinWidth="84">New Target</Button>
+                            <Button Click="PromoteTarget_Click" MinWidth="84" Margin="6,0,0,0">Promote</Button>
+                        </StackPanel>
+                        <ListBox x:Name="listTargets"
+                                 DisplayMemberPath="Name"
+                                 SelectionChanged="ListTargets_SelectionChanged"/>
+                    </DockPanel>
+                </GroupBox>
+            </Grid>
+
+            <GridSplitter Grid.Column="1"
+                          Width="6"
+                          HorizontalAlignment="Stretch"
+                          VerticalAlignment="Stretch"
+                          Background="{DynamicResource {x:Static SystemColors.ControlLightBrushKey}}"/>
+
+            <TabControl x:Name="tabsEditor"
+                        Grid.Column="2"
+                        Margin="10,0,0,0">
+                <TabItem x:Name="tabStepEditor" Header="Step Editor">
+                    <ScrollViewer Margin="8"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel>
+                <GroupBox Header="Action" Margin="0,0,0,10">
+                    <Grid Margin="10">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="120"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="Action Type"/>
+                        <ComboBox x:Name="comboAction"
+                                  Grid.Row="1"
+                                  Margin="0,4,0,12"
+                                  SelectionChanged="ComboAction_SelectionChanged"/>
+                        <CheckBox x:Name="chkActivateTarget"
+                                  Grid.Row="2"
+                                  Margin="0,0,0,10"
+                                  Content="Activate target before action"
+                                  Checked="ActivateTargetChanged"
+                                  Unchecked="ActivateTargetChanged"/>
+                        <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <StackPanel x:Name="panelKeyboardParams" Visibility="Collapsed">
+                                    <TextBlock x:Name="txtKeyboardInputLabel" Text="Keyboard Input"/>
+                                    <TextBox x:Name="txtKeyboardInput"
+                                             Margin="0,4,0,10"
+                                             TextChanged="ParameterTextChanged"
+                                             ToolTip="SendKeys syntax is supported for key actions: + for Shift, ^ for Ctrl, % for Alt, and braces such as {ENTER}."/>
+                                    <WrapPanel x:Name="panelNamedKeyButtons" Margin="0,0,0,8">
+                                        <Button Click="InsertSendKeyToken_Click" Tag="{}{ENTER}" Margin="0,0,4,4">Enter</Button>
+                                        <Button Click="InsertSendKeyToken_Click" Tag="{}{TAB}" Margin="0,0,4,4">Tab</Button>
+                                        <Button Click="InsertSendKeyToken_Click" Tag="{}{ESC}" Margin="0,0,4,4">Esc</Button>
+                                        <Button Click="InsertSendKeyToken_Click" Tag="{}{BACKSPACE}" Margin="0,0,4,4">Backspace</Button>
+                                        <Button Click="InsertSendKeyToken_Click" Tag="{}{DELETE}" Margin="0,0,4,4">Delete</Button>
+                                        <Button Click="InsertSendKeyToken_Click" Tag="{}{UP}" Margin="0,0,4,4">Up</Button>
+                                        <Button Click="InsertSendKeyToken_Click" Tag="{}{DOWN}" Margin="0,0,4,4">Down</Button>
+                                        <Button Click="InsertSendKeyToken_Click" Tag="{}{LEFT}" Margin="0,0,4,4">Left</Button>
+                                        <Button Click="InsertSendKeyToken_Click" Tag="{}{RIGHT}" Margin="0,0,4,4">Right</Button>
+                                        <Button Click="InsertSendKeyToken_Click" Tag="^c" Margin="0,0,4,4">Ctrl+C</Button>
+                                        <Button Click="InsertSendKeyToken_Click" Tag="^v" Margin="0,0,4,4">Ctrl+V</Button>
+                                        <Button Click="InsertSendKeyToken_Click" Tag="^a" Margin="0,0,4,4">Ctrl+A</Button>
+                                        <Button Click="InsertSendKeyToken_Click" Tag="%{TAB}" Margin="0,0,4,4">Alt+Tab</Button>
+                                    </WrapPanel>
+                                    <TextBlock x:Name="txtKeyboardInputHelp"
+                                               Margin="0,0,0,10"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
+                                               Text="SendKeys syntax: + Shift, ^ Ctrl, % Alt, braces for named keys such as {ENTER}."/>
+                                </StackPanel>
+
+                                <Grid x:Name="panelWindowSizeParams" Visibility="Collapsed" Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="Width"/>
+                                        <TextBox x:Name="txtWindowWidth" Margin="0,4,6,0" TextChanged="ParameterTextChanged"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="Height"/>
+                                        <TextBox x:Name="txtWindowHeight" Margin="6,4,0,0" TextChanged="ParameterTextChanged"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid x:Name="panelWindowPositionParams" Visibility="Collapsed" Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="X"/>
+                                        <TextBox x:Name="txtWindowX" Margin="0,4,6,0" TextChanged="ParameterTextChanged"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="Y"/>
+                                        <TextBox x:Name="txtWindowY" Margin="6,4,0,0" TextChanged="ParameterTextChanged"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <StackPanel x:Name="panelWindowActionParams" Visibility="Collapsed" Margin="0,0,0,10">
+                                    <TextBlock Text="Window Operation"/>
+                                    <ComboBox x:Name="comboWindowActionMode"
+                                              Margin="0,4,0,0"
+                                              SelectionChanged="ComboWindowActionMode_SelectionChanged"/>
+                                </StackPanel>
+
+                                <StackPanel x:Name="panelMouseDragParams" Visibility="Collapsed" Margin="0,0,0,10">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="Start X"/>
+                                            <TextBox x:Name="txtDragStartX" Margin="0,4,6,0" TextChanged="ParameterTextChanged"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="Start Y"/>
+                                            <TextBox x:Name="txtDragStartY" Margin="6,4,6,0" TextChanged="ParameterTextChanged"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="End X"/>
+                                            <TextBox x:Name="txtDragEndX" Margin="6,4,6,0" TextChanged="ParameterTextChanged"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="3">
+                                            <TextBlock Text="End Y"/>
+                                            <TextBox x:Name="txtDragEndY" Margin="6,4,0,0" TextChanged="ParameterTextChanged"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Text="Drag Speed (pixels/sec)" Margin="0,8,0,0"/>
+                                    <TextBox x:Name="txtDragSpeed"
+                                             Margin="0,4,0,0"
+                                             TextChanged="ParameterTextChanged"/>
+                                </StackPanel>
+
+                                <StackPanel x:Name="panelWaitParams" Visibility="Collapsed">
+                                    <TextBlock Text="Timeout / Delay (milliseconds)"/>
+                                    <TextBox x:Name="txtTimeoutMilliseconds"
+                                             Margin="0,4,0,10"
+                                             TextChanged="ParameterTextChanged"/>
+                                </StackPanel>
+
+                                <StackPanel x:Name="panelImageParams" Visibility="Collapsed" Margin="0,0,0,10">
+                                    <TextBlock x:Name="txtImageActionModeLabel" Text="Image Operation"/>
+                                    <ComboBox x:Name="comboImageActionMode"
+                                              Margin="0,4,0,8"
+                                              SelectionChanged="ComboImageActionMode_SelectionChanged"/>
+                                    <TextBlock Text="Image Selection"/>
+                                    <ComboBox x:Name="comboImageSelection"
+                                              Margin="0,4,0,8"
+                                              SelectionChanged="ComboImageSelection_SelectionChanged"/>
+                                    <TextBlock Text="Image EM Name"/>
+                                    <TextBox x:Name="txtImageNames"
+                                             Margin="0,4,0,8"
+                                             IsReadOnly="True"
+                                             TextChanged="ParameterTextChanged"/>
+                                    <Grid x:Name="panelClickImageOffset" Visibility="Collapsed">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="Click Offset X"/>
+                                            <TextBox x:Name="txtClickImageOffsetX" Margin="0,4,6,0" TextChanged="ParameterTextChanged"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="Click Offset Y"/>
+                                            <TextBox x:Name="txtClickImageOffsetY" Margin="6,4,0,0" TextChanged="ParameterTextChanged"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid x:Name="panelFindImageSearchArea" Visibility="Collapsed" Margin="0,8,0,0">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <CheckBox x:Name="chkUseSearchArea"
+                                                  Content="Limit search to recorded area"
+                                                  Checked="ParameterCheckChanged"
+                                                  Unchecked="ParameterCheckChanged"/>
+                                        <Grid Grid.Row="1" Margin="0,6,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock Text="Search X"/>
+                                                <TextBox x:Name="txtSearchAreaX" Margin="0,4,6,0" TextChanged="ParameterTextChanged"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="Search Y"/>
+                                                <TextBox x:Name="txtSearchAreaY" Margin="6,4,6,0" TextChanged="ParameterTextChanged"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock Text="Width"/>
+                                                <TextBox x:Name="txtSearchAreaWidth" Margin="6,4,6,0" TextChanged="ParameterTextChanged"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="3">
+                                                <TextBlock Text="Height"/>
+                                                <TextBox x:Name="txtSearchAreaHeight" Margin="6,4,0,0" TextChanged="ParameterTextChanged"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Grid>
+                                </StackPanel>
+
+                                <TextBlock Text="Notes"/>
+                                <TextBox x:Name="txtActionNotes"
+                                         Height="58"
+                                         AcceptsReturn="True"
+                                         TextWrapping="Wrap"
+                                         VerticalScrollBarVisibility="Auto"
+                                         TextChanged="ParameterTextChanged"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+                </GroupBox>
+
+                <GroupBox x:Name="groupTargetWindow" Header="Target Window" Margin="0,0,0,10">
+                    <Grid Margin="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="170"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="150"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Text="Target"/>
+                        <ComboBox x:Name="comboStepTarget"
+                                  Grid.Column="1"
+                                  Grid.ColumnSpan="2"
+                                  Margin="4"
+                                  DisplayMemberPath="Name"
+                                  SelectionChanged="ComboStepTarget_SelectionChanged"/>
+
+                        <TextBlock Grid.Row="1" Text="Target Name"/>
+                        <TextBox x:Name="txtTargetName"
+                                 Grid.Row="1"
+                                 Grid.Column="1"
+                                 Grid.ColumnSpan="2"
+                                 Margin="4"
+                                 TextChanged="TargetNameChanged"/>
+
+                        <TextBlock Grid.Row="2" Text="Process"/>
+                        <TextBox x:Name="txtProcessName" Grid.Row="2" Grid.Column="1" Margin="4" TextChanged="TargetSelectorChanged"/>
+                        <ComboBox x:Name="comboProcessMatch" Grid.Row="2" Grid.Column="2" Margin="4" SelectionChanged="TargetSelectorChanged"/>
+
+                        <TextBlock Grid.Row="3" Text="Top Class"/>
+                        <TextBox x:Name="txtTopClass" Grid.Row="3" Grid.Column="1" Margin="4" TextChanged="TargetSelectorChanged"/>
+                        <ComboBox x:Name="comboTopClassMatch" Grid.Row="3" Grid.Column="2" Margin="4" SelectionChanged="TargetSelectorChanged"/>
+
+                        <TextBlock Grid.Row="4" Text="Top Title"/>
+                        <TextBox x:Name="txtTopTitle" Grid.Row="4" Grid.Column="1" Margin="4" TextChanged="TargetSelectorChanged"/>
+                        <ComboBox x:Name="comboTopTitleMatch" Grid.Row="4" Grid.Column="2" Margin="4" SelectionChanged="TargetSelectorChanged"/>
+
+                        <TextBlock Grid.Row="5" Text="Child Class"/>
+                        <TextBox x:Name="txtChildClass" Grid.Row="5" Grid.Column="1" Margin="4" TextChanged="TargetSelectorChanged"/>
+                        <ComboBox x:Name="comboChildClassMatch" Grid.Row="5" Grid.Column="2" Margin="4" SelectionChanged="TargetSelectorChanged"/>
+
+                        <TextBlock Grid.Row="6" Text="Child Text"/>
+                        <TextBox x:Name="txtChildText" Grid.Row="6" Grid.Column="1" Margin="4" TextChanged="TargetSelectorChanged"/>
+                        <ComboBox x:Name="comboChildTextMatch" Grid.Row="6" Grid.Column="2" Margin="4" SelectionChanged="TargetSelectorChanged"/>
+
+                        <Button Grid.Row="7" Grid.Column="1" Margin="4" HorizontalAlignment="Left" Click="TestSelector_Click">Test Selector</Button>
+                    </Grid>
+                </GroupBox>
+
+                <GroupBox x:Name="groupCoordinates" Header="Coordinates" Margin="0,0,0,10">
+                    <StackPanel Margin="10">
+                        <TextBlock Text="Coordinate Mode"/>
+                        <ComboBox x:Name="comboCoordinateMode" Margin="0,4,0,16" SelectionChanged="ComboCoordinateMode_SelectionChanged"/>
+                        <TextBlock x:Name="txtCoordinateSummary" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </GroupBox>
+
+                <GroupBox x:Name="groupOcr" Header="OCR" Margin="0,0,0,10">
+                    <Grid Margin="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="160"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <TextBlock x:Name="txtOcrTextLabel" Text="Text"/>
+                        <TextBox x:Name="txtOcrText" Grid.Column="1" Margin="4" TextChanged="ParameterTextChanged"/>
+
+                        <TextBlock x:Name="txtOcrMatchLabel" Grid.Row="1" Text="Match"/>
+                        <ComboBox x:Name="comboOcrMatch"
+                                  Grid.Row="1"
+                                  Grid.Column="1"
+                                  Margin="4"
+                                  SelectionChanged="ComboOcrMatch_SelectionChanged"/>
+
+                        <TextBlock x:Name="txtOcrRegionLabel" Grid.Row="2" Text="Region"/>
+                        <ComboBox x:Name="comboOcrRegion"
+                                  Grid.Row="2"
+                                  Grid.Column="1"
+                                  Margin="4"
+                                  SelectionChanged="ComboOcrRegion_SelectionChanged"/>
+
+                        <Grid x:Name="panelOcrRegionFields"
+                              Grid.Row="3"
+                              Grid.ColumnSpan="2"
+                              Margin="0,4,0,4"
+                              Visibility="Collapsed">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="160"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Captured Region"/>
+                            <UniformGrid Grid.Column="1" Columns="4">
+                                <StackPanel>
+                                    <TextBlock Text="X"/>
+                                    <TextBox x:Name="txtOcrRegionX" Margin="0,4,6,0" TextChanged="ParameterTextChanged"/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="Y"/>
+                                    <TextBox x:Name="txtOcrRegionY" Margin="6,4,6,0" TextChanged="ParameterTextChanged"/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="Width"/>
+                                    <TextBox x:Name="txtOcrRegionWidth" Margin="6,4,6,0" TextChanged="ParameterTextChanged"/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="Height"/>
+                                    <TextBox x:Name="txtOcrRegionHeight" Margin="6,4,0,0" TextChanged="ParameterTextChanged"/>
+                                </StackPanel>
+                            </UniformGrid>
+                        </Grid>
+
+                        <TextBlock x:Name="txtOcrClickPointLabel" Grid.Row="4" Text="Click Point"/>
+                        <ComboBox x:Name="comboOcrClickPoint"
+                                  Grid.Row="4"
+                                  Grid.Column="1"
+                                  Margin="4"
+                                  SelectionChanged="ComboOcrClickPoint_SelectionChanged"/>
+
+                        <Grid x:Name="panelOcrClickOffset"
+                              Grid.Row="5"
+                              Grid.ColumnSpan="2"
+                              Margin="0,4,0,4"
+                              Visibility="Collapsed">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="160"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Custom Offset"/>
+                            <UniformGrid Grid.Column="1" Columns="2">
+                                <StackPanel>
+                                    <TextBlock Text="X from text left"/>
+                                    <TextBox x:Name="txtOcrClickOffsetX" Margin="0,4,6,0" TextChanged="ParameterTextChanged"/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="Y from text top"/>
+                                    <TextBox x:Name="txtOcrClickOffsetY" Margin="6,4,0,0" TextChanged="ParameterTextChanged"/>
+                                </StackPanel>
+                            </UniformGrid>
+                        </Grid>
+
+                        <TextBlock x:Name="txtOcrReadResultLabel" Grid.Row="6" Text="Read Result"/>
+                        <TextBox x:Name="txtOcrReadResult"
+                                 Grid.Row="6"
+                                 Grid.Column="1"
+                                 Margin="4"
+                                 Height="84"
+                                 IsReadOnly="True"
+                                 TextWrapping="Wrap"
+                                 VerticalScrollBarVisibility="Auto"
+                                 AcceptsReturn="True"/>
+
+                        <TextBlock Grid.Row="7"
+                                   Grid.ColumnSpan="2"
+                                   Margin="0,12,0,0"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
+                                   Text="OCR uses Windows built-in recognition. Available languages depend on installed Windows OCR languages."/>
+                    </Grid>
+                </GroupBox>
+
+                <GroupBox x:Name="groupSnapshot" Header="Snapshot" Margin="0,0,0,10">
+                    <DockPanel Margin="10" Height="180">
+                        <DockPanel DockPanel.Dock="Top">
+                            <Button x:Name="btnCaptureMoreImage"
+                                    DockPanel.Dock="Right"
+                                    Padding="10,3"
+                                    IsEnabled="False"
+                                    ToolTip="Wait five seconds, then capture the same top-window-relative region as another image-set variant"
+                                    Click="CaptureMoreImage_Click">Capture More Image</Button>
+                            <TextBlock Text="Captured Images"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <ListBox x:Name="listStepImages"
+                                 Margin="0,6,0,0">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="2">
+                                        <Image Width="96"
+                                               Height="64"
+                                               Stretch="Uniform"
+                                               Source="{Binding Thumbnail}"/>
+                                        <TextBlock Margin="10,0,0,0"
+                                                   Text="{Binding Description}"
+                                                   TextWrapping="Wrap"
+                                                   VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </GroupBox>
+
+                <GroupBox Header="Test Log" Margin="0,0,0,10">
+                    <TextBox x:Name="txtTestLog"
+                             Margin="10"
+                             Height="150"
+                             AcceptsReturn="True"
+                             IsReadOnly="True"
+                             TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto"/>
+                </GroupBox>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <TabItem x:Name="tabScript" Header="Script">
+                    <Grid Margin="10">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="140"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <DockPanel Margin="0,0,0,6">
+                            <Button DockPanel.Dock="Right"
+                                    MinWidth="76"
+                                    Click="ValidateRecording_Click">Validate</Button>
+                            <TextBlock x:Name="txtValidationSummary"
+                                       VerticalAlignment="Center"
+                                       FontWeight="SemiBold">Not validated</TextBlock>
+                        </DockPanel>
+                        <ListBox x:Name="listValidationIssues"
+                                 Grid.Row="1"
+                                 Margin="0,0,0,8"
+                                 MouseDoubleClick="ValidationIssue_DoubleClick"/>
+                        <TextBox x:Name="txtScriptPreview"
+                                 Grid.Row="2"
+                                 AcceptsReturn="True"
+                                 IsReadOnly="True"
+                                 TextWrapping="NoWrap"
+                                 HorizontalScrollBarVisibility="Auto"
+                                 VerticalScrollBarVisibility="Auto"/>
+                    </Grid>
+                </TabItem>
+            </TabControl>
+        </Grid>
+    </DockPanel>
+</Window>

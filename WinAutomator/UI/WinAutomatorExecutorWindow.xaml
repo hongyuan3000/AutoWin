@@ -1,0 +1,90 @@
+<Window x:Class="WinAutomator.UI.WinAutomatorExecutorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="WinAutomator"
+        Width="600"
+        Height="640"
+        MinWidth="440"
+        MinHeight="360"
+        PreviewKeyDown="Window_PreviewKeyDown">
+    <DockPanel>
+        <ToolBar DockPanel.Dock="Top">
+            <CheckBox x:Name="chkEditMode"
+                      Content="Edit mode"
+                      VerticalAlignment="Center"
+                      Checked="EditModeChanged"
+                      Unchecked="EditModeChanged"/>
+            <Separator/>
+            <Button x:Name="btnRecord"
+                    Click="OpenRecorder_Click"
+                    IsEnabled="False"
+                    ToolTip="Select an Automator before recording">Record</Button>
+        </ToolBar>
+
+        <Menu x:Name="menuEdit" DockPanel.Dock="Top" Visibility="Collapsed">
+            <MenuItem Header="Registry" Click="Registry_Click"/>
+            <MenuItem x:Name="menuSelectedAutomator" Header="Automator" Click="SelectedAutomator_Click"/>
+            <MenuItem x:Name="menuSelectedAutomatorEms" Header="Automator EMs" Click="SelectedAutomatorEms_Click"/>
+            <MenuItem Header="Settings" Click="Settings_Click"/>
+            <MenuItem Header="Window Workspaces" Click="WindowWorkspaces_Click"/>
+            <MenuItem Header="Win Info Tracker" Click="WinInfoTracker_Click"/>
+            <MenuItem Header="DOM Analyzer" Click="DomAnalyzer_Click"/>
+            <MenuItem Header="Install/Update Invoice Desk Demo"
+                      Click="InstallInvoiceDemo_Click"
+                      ToolTip="Create the Invoice Desk Automator or restore its built-in demo EM scripts."/>
+            <MenuItem x:Name="menuAutoSaveRegistry"
+                      Header="Auto-save registry"
+                      IsCheckable="True"
+                      IsChecked="True"
+                      StaysOpenOnClick="True"
+                      Click="AutoSaveRegistry_Click"
+                      ToolTip="When off, registry and EM changes remain in memory until Save Registry is invoked explicitly."/>
+        </Menu>
+
+        <StatusBar DockPanel.Dock="Bottom">
+            <TextBlock x:Name="txtStatus">Ready.</TextBlock>
+        </StatusBar>
+
+        <ListBox x:Name="listAutomators"
+                 Margin="10"
+                 BorderThickness="0"
+                 Background="Transparent"
+                 SelectionChanged="ListAutomators_SelectionChanged">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <Button Click="Automator_Click"
+                            HorizontalContentAlignment="Stretch"
+                            Padding="10"
+                            Margin="0,0,0,6">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="42"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="30"
+                                    Height="30"
+                                    BorderBrush="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}"
+                                    BorderThickness="1"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Top">
+                                <TextBlock Text="{Binding Shortcut}"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           FontWeight="SemiBold"/>
+                            </Border>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="{Binding Automator.Name}"
+                                           FontSize="16"
+                                           FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding ContextText}"
+                                           Margin="0,3,0,0"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Button>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </DockPanel>
+</Window>

@@ -1,0 +1,35 @@
+namespace WinAutomator.Recording;
+
+public enum ManualRecordingAction
+{
+    None,
+    MouseLeftClick,
+    MouseRightClick,
+    MouseMiddleClick,
+    MouseDoubleClick,
+    MouseMove,
+    MouseLeftDown,
+    MouseLeftUp,
+    MouseRightDown,
+    MouseRightUp,
+    MouseDrag,
+    KeyboardSendKey,
+    KeyboardSendText,
+    ClipboardSetText,
+    WindowMove,
+    WindowResize,
+    WindowAction,
+    Wait,
+    WaitWindowAppear,
+    WaitWindowDisappear,
+    FindImage,
+    ImageAction,
+    OCR_WaitTextAppear,
+    OCR_WaitTextDisappear,
+    OCR_ClickText,
+    OCR_ReadText,
+    OCR_AssertText,
+    OCR_CaptureRegion,
+    ScreenCapture,
+    Cancel
+}

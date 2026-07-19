@@ -1,0 +1,140 @@
+<Window x:Class="AutoWin.ReflectionScript.WinReflectionScriptPeerShareImportPreview"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Receive ReflectionScript EMs"
+        Height="620"
+        Width="920"
+        MinHeight="520"
+        MinWidth="760"
+        WindowStartupLocation="CenterOwner">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="2*"/>
+            <RowDefinition Height="8"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0"
+                   Text="{Binding Summary}"
+                   TextWrapping="Wrap"
+                   Margin="0,0,0,8"/>
+
+        <DataGrid x:Name="gridMembers"
+                  Grid.Row="1"
+                  ItemsSource="{Binding Items}"
+                  AutoGenerateColumns="False"
+                  CanUserAddRows="False"
+                  SelectionMode="Single"
+                  IsReadOnly="False">
+            <DataGrid.Columns>
+                <DataGridTemplateColumn Header="Import" Width="64">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <CheckBox HorizontalAlignment="Center"
+                                      IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                      IsEnabled="{Binding CanImport}"/>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="Action" Binding="{Binding ActionText}" IsReadOnly="True" Width="130"/>
+                <DataGridTextColumn Header="Name" Binding="{Binding Key}" IsReadOnly="True" Width="160"/>
+                <DataGridTextColumn Header="Identity" Binding="{Binding IdentityText}" IsReadOnly="True" Width="220"/>
+                <DataGridTextColumn Header="Kind" Binding="{Binding Kind}" IsReadOnly="True" Width="120"/>
+                <DataGridTextColumn Header="Signature" Binding="{Binding Signature}" IsReadOnly="True" Width="260"/>
+                <DataGridCheckBoxColumn Header="S" Binding="{Binding CanPeerShare}" IsReadOnly="True" Width="42"/>
+                <DataGridTextColumn Header="Safety" Binding="{Binding SafetyStatus}" IsReadOnly="True" Width="86"/>
+                <DataGridTextColumn Header="Safety Location" Binding="{Binding SafetyProblemLocation}" IsReadOnly="True" Width="120"/>
+                <DataGridTextColumn Header="Safety Usage" Binding="{Binding SafetyProblemUsage}" IsReadOnly="True" Width="180"/>
+                <DataGridTextColumn Header="Dependencies" Binding="{Binding DependencyStatus}" IsReadOnly="True" Width="220"/>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <GridSplitter Grid.Row="2"
+                      Height="8"
+                      HorizontalAlignment="Stretch"/>
+
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="330"/>
+            </Grid.ColumnDefinitions>
+
+            <Grid Grid.Column="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0"
+                           Text="{Binding ElementName=gridMembers, Path=SelectedItem.Message}"
+                           TextWrapping="Wrap"
+                           Margin="0,0,0,6"/>
+                <TextBox Grid.Row="1"
+                         IsReadOnly="True"
+                         FontFamily="Consolas"
+                         FontSize="13"
+                         HorizontalScrollBarVisibility="Auto"
+                         VerticalScrollBarVisibility="Auto"
+                         TextWrapping="NoWrap"
+                         Text="{Binding ElementName=gridMembers, Path=SelectedItem.Source}"/>
+            </Grid>
+
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0"
+                           Text="Import report"
+                           Margin="0,0,0,6"/>
+                <TextBox Grid.Row="1"
+                         IsReadOnly="True"
+                         FontFamily="Consolas"
+                         FontSize="12"
+                         HorizontalScrollBarVisibility="Auto"
+                         VerticalScrollBarVisibility="Auto"
+                         TextWrapping="NoWrap"
+                         Text="{Binding Report}"/>
+            </Grid>
+        </Grid>
+
+        <StackPanel Grid.Row="4"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Margin="0,12,0,0">
+            <Button MinWidth="108"
+                    Padding="10,4"
+                    Margin="0,0,8,0"
+                    Click="bttnSelectImportable_Click">Select Importable</Button>
+            <Button MinWidth="80"
+                    Padding="10,4"
+                    Margin="0,0,8,0"
+                    Click="bttnClear_Click">Clear</Button>
+            <Button MinWidth="96"
+                    Padding="10,4"
+                    Margin="0,0,8,0"
+                    ToolTip="Show the full import preview report"
+                    Click="bttnShowImportReport_Click">Import Report</Button>
+            <Button MinWidth="96"
+                    Padding="10,4"
+                    Margin="0,0,8,0"
+                    ToolTip="Show a compact safety-only report for this import preview"
+                    Click="bttnShowSafetyReport_Click">Safety Report</Button>
+            <Button MinWidth="96"
+                    Padding="10,4"
+                    Margin="0,0,8,0"
+                    ToolTip="Copy the currently displayed report to the clipboard"
+                    Click="bttnCopyReport_Click">Copy Report</Button>
+            <Button MinWidth="110"
+                    Padding="10,4"
+                    Margin="0,0,8,0"
+                    IsDefault="True"
+                    Click="bttnImport_Click">Import Selected</Button>
+            <Button MinWidth="80"
+                    Padding="10,4"
+                    IsCancel="True">Cancel</Button>
+        </StackPanel>
+    </Grid>
+</Window>

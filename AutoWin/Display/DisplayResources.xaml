@@ -1,0 +1,137 @@
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <SolidColorBrush x:Key="AutoWin.WindowBackgroundBrush" Color="#F7F8FA" />
+    <SolidColorBrush x:Key="AutoWin.PanelBackgroundBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="AutoWin.HeaderBackgroundBrush" Color="#F2F5F8" />
+    <SolidColorBrush x:Key="AutoWin.HeaderForegroundBrush" Color="#1F2933" />
+    <SolidColorBrush x:Key="AutoWin.MemberNameForegroundBrush" Color="#0F172A" />
+    <SolidColorBrush x:Key="AutoWin.ValueSummaryForegroundBrush" Color="#475569" />
+    <SolidColorBrush x:Key="AutoWin.GridHeaderBackgroundBrush" Color="#EDF2F7" />
+    <SolidColorBrush x:Key="AutoWin.GridRowBackgroundBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="AutoWin.GridAlternatingRowBackgroundBrush" Color="#F8FAFC" />
+    <SolidColorBrush x:Key="AutoWin.GridSelectedBackgroundBrush" Color="#D8E8FF" />
+    <SolidColorBrush x:Key="AutoWin.BorderBrush" Color="#CBD5E1" />
+    <SolidColorBrush x:Key="AutoWin.AccentBrush" Color="#2563EB" />
+    <SolidColorBrush x:Key="AutoWin.ErrorBrush" Color="#B42318" />
+    <Thickness x:Key="AutoWin.ControlPadding">6,2,6,2</Thickness>
+    <sys:Double x:Key="AutoWin.GridRowHeight">26</sys:Double>
+    <Style x:Key="LinkButonStyle" TargetType="Button" x:Shared="false">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <TextBlock TextDecorations="Underline">
+                <ContentPresenter /></TextBlock>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Foreground" Value="Blue" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="true">
+                <Setter Property="Foreground" Value="Red" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="memberNameStyle" TargetType="TextBlock">
+        <Setter Property="MinWidth" Value="20"/>
+        <Setter Property="MaxWidth" Value="500"></Setter>
+        <Setter Property="VerticalAlignment" Value="Stretch"  ></Setter>
+        <Setter Property="TextWrapping" Value="Wrap" ></Setter>
+        <Setter Property="Padding" Value="{DynamicResource AutoWin.ControlPadding}"></Setter>
+        <Setter Property="Margin" Value="0,0,0,0"></Setter>
+        <Setter Property="FontWeight" Value="Bold" ></Setter>
+    </Style>
+    <Style x:Key="HeaderFrameToolButtonStyle" TargetType="Button">
+        <Setter Property="Padding" Value="{DynamicResource AutoWin.ControlPadding}" />
+        <Setter Property="Margin" Value="2,0,0,0" />
+        <Setter Property="MinHeight" Value="22" />
+        <Setter Property="Background" Value="{DynamicResource AutoWin.HeaderBackgroundBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AutoWin.HeaderForegroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AutoWin.BorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+    </Style>
+    <Style x:Key="HeaderFrameInlineActionButtonStyle" TargetType="Button" BasedOn="{StaticResource HeaderFrameToolButtonStyle}">
+        <Setter Property="Background" Value="{DynamicResource AutoWin.AccentBrush}" />
+        <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style x:Key="itemMenuStyle" TargetType="Menu">
+
+    </Style>
+    <Style x:Key="RoundButton" TargetType="{x:Type Button}">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Grid>
+                        <Viewbox>
+                            <Canvas Width="100" Height="100">
+                                <Ellipse Fill="{TemplateBinding Control.Background}" Width="100" Height="100"/>
+                            </Canvas>
+                        </Viewbox>
+                        <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" Content="{TemplateBinding Button.Content}"/>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Button x:Key="LinkButton" x:Shared="false"  Margin="5" Content="LinkButton" Cursor="Hand">
+        <Button.Template>
+            <ControlTemplate TargetType="Button">
+                <TextBlock TextDecorations="Underline">
+                <ContentPresenter />
+                </TextBlock>
+            </ControlTemplate>
+        </Button.Template>
+        <Button.Style>
+            <Style TargetType="Button">
+                <Setter Property="Foreground" Value="Blue" />
+                <Style.Triggers>
+                    <Trigger Property="IsMouseOver" Value="true">
+                        <Setter Property="Foreground" Value="Red" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+        </Button.Style>
+    </Button>
+    <Style x:Key="itemDisplayerBackColor">
+        <Style.Resources>
+            <!-- Background of selected item when focussed -->
+            <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="LightGray" />
+            <!-- Background of selected item when not focussed -->
+            <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="White" />
+        </Style.Resources>
+    </Style>
+    <Style x:Key="ResizeGripThumbStyle" TargetType="{x:Type Thumb}">
+        <Setter Property="Stylus.IsPressAndHoldEnabled" Value="False" />
+        <Setter Property="Width" Value="{DynamicResource {x:Static SystemParameters.VerticalScrollBarWidthKey}}" />
+        <Setter Property="Height" Value="{DynamicResource {x:Static SystemParameters.HorizontalScrollBarHeightKey}}" />
+        <Setter Property="Background" Value="#00FFFFFF" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+        <Setter Property="Cursor" Value="SizeNWSE" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Thumb}">
+                    <Grid SnapsToDevicePixels="True" Background="{TemplateBinding Background}">
+                        <Path HorizontalAlignment="Right" Margin="0,0,2,2" VerticalAlignment="Bottom" Data="M11,0L12,0 12,12 0,12 0,11z">
+                            <Path.Fill>
+                                <DrawingBrush TileMode="Tile" Viewbox="0,0,4,4" ViewboxUnits="Absolute" Viewport="0,0,4,4" ViewportUnits="Absolute">
+                                    <DrawingBrush.Drawing>
+                                        <DrawingGroup>
+                                            <GeometryDrawing Brush="#FFACB5BA"  Geometry="M0,0L2,0 2,1 1,1 1,2 0,2z M2,2L3,2 3,1 4,1 4,3 3,3 3,4 1,4 1,3 2,3z" />
+                                            <GeometryDrawing Brush="#FFC3CED3" Geometry="M0,3L1,3 1,4 0,4z M1,2L2,2 2,3 1,3z M2,1L3,1 3,2 2,2z M3,0L4,0 4,1 3,1z" />
+                                        </DrawingGroup>
+                                    </DrawingBrush.Drawing>
+                                </DrawingBrush>
+                            </Path.Fill>
+                        </Path>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+
+    <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter1" />
+</ResourceDictionary>

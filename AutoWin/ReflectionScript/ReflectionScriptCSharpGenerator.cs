@@ -1,0 +1,1080 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using System.Text.RegularExpressions;
+using AutoWin.DynType;
+
+namespace AutoWin.ReflectionScript;
+
+public enum ReflectionScriptCSharpGenerationMode
+{
+    InheritedClass,
+    ExtendCurrentClass,
+    StandaloneClass
+}
+
+public sealed class ReflectionScriptCSharpGenerationOptions
+{
+    public string Namespace { get; set; } = "AutoWin.Generated";
+
+    public string ClassName { get; set; } = "GeneratedPrototype";
+
+    public ReflectionScriptCSharpGenerationMode GenerationMode { get; set; } = ReflectionScriptCSharpGenerationMode.InheritedClass;
+
+    public bool IncludeDataMembers { get; set; } = true;
+
+    public bool IncludeExtensionMembers { get; set; } = true;
+
+    public string[] ExtensionMemberKeys { get; set; }
+}
+
+public sealed class ReflectionScriptCSharpGenerationResult
+{
+    public string Source { get; init; } = "";
+
+    public ReflectionScriptCSharpGeneratedMember[] Members { get; init; } = [];
+
+    public ReflectionScriptCSharpGenerationIssue[] Issues { get; init; } = [];
+
+    public ReflectionScriptCSharpGenerationMode GenerationMode { get; init; }
+
+    public string BaseTypeName { get; init; } = "";
+
+    public bool InheritsBaseType { get; init; }
+
+    public bool UsesRuntimeFallback => this.Members.Any(member => member.UsesRuntimeFallback);
+}
+
+public sealed class ReflectionScriptCSharpGeneratedMember
+{
+    public string ExtensionMemberKey { get; init; } = "";
+
+    public string MemberName { get; init; } = "";
+
+    public string Kind { get; init; } = "";
+
+    public bool WasTranslated { get; init; }
+
+    public bool UsesRuntimeFallback { get; init; }
+}
+
+public sealed class ReflectionScriptCSharpGenerationIssue
+{
+    public string Code { get; init; } = "";
+
+    public string MemberName { get; init; } = "";
+
+    public string Message { get; init; } = "";
+}
+
+public sealed class ReflectionScriptCSharpGenerator
+{
+    public ReflectionScriptCSharpGenerationResult Generate(DynHost host, ReflectionScriptCSharpGenerationOptions options = null)
+    {
+        if (host is null)
+        {
+            throw new ArgumentNullException(nameof(host));
+        }
+
+        options ??= new ReflectionScriptCSharpGenerationOptions();
+        ReflectionScriptCSharpGenerationMode generationMode = options.GenerationMode;
+        string className = SanitizeTypeIdentifier(options.ClassName, "GeneratedPrototype");
+        string namespaceName = options.Namespace;
+        if (generationMode == ReflectionScriptCSharpGenerationMode.ExtendCurrentClass)
+        {
+            className = SanitizeTypeIdentifier(host.DataType?.Name ?? host.DefType?.Name ?? className, className);
+            namespaceName = host.DataType?.Namespace ?? host.DefType?.Namespace ?? namespaceName;
+        }
+
+        List<ReflectionScriptCSharpGeneratedMember> generatedMembers = [];
+        List<ReflectionScriptCSharpGenerationIssue> issues = [];
+        HashSet<string> emittedNames = new(StringComparer.Ordinal);
+        StringBuilder body = new();
+        Type baseType = host.DataType ?? host.DefType;
+        bool inheritsBaseType = false;
+        string baseTypeName = "";
+        if (generationMode == ReflectionScriptCSharpGenerationMode.InheritedClass)
+        {
+            inheritsBaseType = TryGetInheritableBaseType(baseType, out baseTypeName, out string blockedReason);
+            if (!inheritsBaseType)
+            {
+                AddIssue(issues, "RSCS_INHERITANCE_UNAVAILABLE", FormatTraceTypeName(baseType), blockedReason);
+            }
+        }
+
+        EmitHeader(body, host, className, generationMode, inheritsBaseType ? baseTypeName : "");
+        if (inheritsBaseType)
+        {
+            EmitBaseConstructorForwarders(body, className, baseType);
+        }
+
+        if (options.IncludeDataMembers && generationMode == ReflectionScriptCSharpGenerationMode.StandaloneClass)
+        {
+            EmitDataMembers(body, host, emittedNames, issues);
+        }
+
+        if (options.IncludeExtensionMembers)
+        {
+            EmitExtensionMembers(body, host, options, emittedNames, issues, generatedMembers);
+        }
+
+        EmitRuntimeFallbackSupport(body, className);
+
+        string source = WrapInClass(namespaceName, className, host, body.ToString(), inheritsBaseType ? baseTypeName : "");
+        return new ReflectionScriptCSharpGenerationResult
+        {
+            Source = source,
+            Members = generatedMembers.ToArray(),
+            Issues = issues.ToArray(),
+            GenerationMode = generationMode,
+            BaseTypeName = baseTypeName,
+            InheritsBaseType = inheritsBaseType
+        };
+    }
+
+    private static void EmitHeader(
+        StringBuilder body,
+        DynHost host,
+        string className,
+        ReflectionScriptCSharpGenerationMode generationMode,
+        string baseTypeName)
+    {
+        body.AppendLine("        // <auto-generated />");
+        body.AppendLine("        // Generated by AutoWin ReflectionScript C# conversion.");
+        body.AppendLine("        // Generation mode: " + generationMode);
+        if (!string.IsNullOrWhiteSpace(baseTypeName))
+        {
+            body.AppendLine("        // Base type: " + baseTypeName);
+        }
+
+        body.AppendLine("        // Prototype HostId: " + host.HostId);
+        body.AppendLine("        // Prototype RecSite: " + host.RecSiteHex);
+        body.AppendLine("        // Prototype data type: " + FormatTraceTypeName(host.DataType));
+        body.AppendLine("        public static string AutoWinPrototypeHostId => " + FormatStringLiteral(host.HostId.ToString()) + ";");
+        body.AppendLine("        public static string AutoWinPrototypeRecSite => " + FormatStringLiteral(host.RecSiteHex) + ";");
+        body.AppendLine("        public static string AutoWinPrototypeDataType => " + FormatStringLiteral(FormatTraceTypeName(host.DataType)) + ";");
+        body.AppendLine();
+    }
+
+    private static void EmitBaseConstructorForwarders(StringBuilder body, string className, Type baseType)
+    {
+        ConstructorInfo[] constructors = GetAccessibleConstructors(baseType).ToArray();
+        if (constructors.Length == 1 && constructors[0].GetParameters().Length == 0)
+        {
+            return;
+        }
+
+        foreach (ConstructorInfo constructor in constructors.OrderBy(ctor => ctor.GetParameters().Length))
+        {
+            ParameterInfo[] parameters = constructor.GetParameters();
+            string access = constructor.IsPublic ? "public" : "protected";
+            string parameterList = string.Join(", ", parameters.Select(FormatConstructorParameter));
+            string argumentList = string.Join(", ", parameters.Select(FormatConstructorArgument));
+            body.AppendLine("        " + access + " " + className + "(" + parameterList + ")");
+            body.AppendLine("            : base(" + argumentList + ")");
+            body.AppendLine("        {");
+            body.AppendLine("        }");
+            body.AppendLine();
+        }
+    }
+
+    private static string FormatConstructorParameter(ParameterInfo parameter)
+    {
+        Type parameterType = parameter.ParameterType;
+        string modifier = "";
+        if (parameter.IsOut)
+        {
+            modifier = "out ";
+            parameterType = parameterType.GetElementType() ?? parameterType;
+        }
+        else if (parameterType.IsByRef)
+        {
+            modifier = "ref ";
+            parameterType = parameterType.GetElementType() ?? parameterType;
+        }
+        else if (parameter.GetCustomAttributes(typeof(ParamArrayAttribute), false).Length > 0)
+        {
+            modifier = "params ";
+        }
+
+        return modifier + FormatTypeName(parameterType) + " " + SanitizeMemberIdentifier(parameter.Name);
+    }
+
+    private static string FormatConstructorArgument(ParameterInfo parameter)
+    {
+        string name = SanitizeMemberIdentifier(parameter.Name);
+        if (parameter.IsOut)
+        {
+            return "out " + name;
+        }
+
+        return parameter.ParameterType.IsByRef ? "ref " + name : name;
+    }
+
+    private static void EmitDataMembers(
+        StringBuilder body,
+        DynHost host,
+        HashSet<string> emittedNames,
+        List<ReflectionScriptCSharpGenerationIssue> issues)
+    {
+        Type dataType = host.DataType ?? typeof(object);
+        object data = host.Data;
+        foreach (PropertyInfo property in dataType.GetProperties(BindingFlags.Instance | BindingFlags.Public)
+            .Where(property => property.GetIndexParameters().Length == 0)
+            .OrderBy(property => property.MetadataToken))
+        {
+            string name = SanitizeMemberIdentifier(property.Name);
+            if (!emittedNames.Add(name))
+            {
+                AddIssue(issues, "RSCS_DUPLICATE_MEMBER", property.Name, "Data member was skipped because another generated member already uses this name.");
+                continue;
+            }
+
+            string typeName = FormatTypeName(property.PropertyType);
+            string setter = property.SetMethod is not null && property.SetMethod.IsPublic ? "set; " : "";
+            string initializer = "";
+            if (data is not null && property.GetMethod is not null && property.GetMethod.IsPublic)
+            {
+                try
+                {
+                    if (TryFormatLiteral(property.GetValue(data), property.PropertyType, out string literal))
+                    {
+                        initializer = " = " + literal + ";";
+                    }
+                }
+                catch (Exception ex) when (ex is TargetInvocationException or ArgumentException or InvalidOperationException)
+                {
+                    AddIssue(issues, "RSCS_DATA_VALUE_SKIPPED", property.Name, "Data property initializer was skipped: " + ex.Message);
+                }
+            }
+
+            body.AppendLine("        public " + typeName + " " + name + " { get; " + setter + "}" + initializer);
+        }
+
+        foreach (FieldInfo field in dataType.GetFields(BindingFlags.Instance | BindingFlags.Public)
+            .OrderBy(field => field.MetadataToken))
+        {
+            string name = SanitizeMemberIdentifier(field.Name);
+            if (!emittedNames.Add(name))
+            {
+                AddIssue(issues, "RSCS_DUPLICATE_MEMBER", field.Name, "Data field was skipped because another generated member already uses this name.");
+                continue;
+            }
+
+            string initializer = "";
+            if (data is not null && TryFormatLiteral(field.GetValue(data), field.FieldType, out string literal))
+            {
+                initializer = " = " + literal;
+            }
+
+            body.AppendLine("        public " + FormatTypeName(field.FieldType) + " " + name + initializer + ";");
+        }
+
+        if (emittedNames.Count > 0)
+        {
+            body.AppendLine();
+        }
+    }
+
+    private static void EmitExtensionMembers(
+        StringBuilder body,
+        DynHost host,
+        ReflectionScriptCSharpGenerationOptions options,
+        HashSet<string> emittedNames,
+        List<ReflectionScriptCSharpGenerationIssue> issues,
+        List<ReflectionScriptCSharpGeneratedMember> generatedMembers)
+    {
+        HashSet<string> selectedKeys = options.ExtensionMemberKeys is null
+            ? null
+            : new HashSet<string>(options.ExtensionMemberKeys.Where(key => !string.IsNullOrWhiteSpace(key)), StringComparer.Ordinal);
+
+        foreach (KeyValuePair<string, DynMember> item in host.ExtensionMembers
+            .OrderBy(item => item.Key, StringComparer.Ordinal))
+        {
+            if (selectedKeys is not null && !selectedKeys.Contains(item.Key))
+            {
+                continue;
+            }
+
+            if (!DynHost.IsCurrentHostExtensionKey(item.Key))
+            {
+                AddIssue(issues, "RSCS_NESTED_EM_SKIPPED", item.Key, "Nested extension members are not emitted into the first generated class.");
+                continue;
+            }
+
+            string memberName = SanitizeMemberIdentifier(item.Value.Name);
+            if (!emittedNames.Add(memberName))
+            {
+                AddIssue(issues, "RSCS_DUPLICATE_MEMBER", item.Key, "Extension member was skipped because another generated member already uses this name.");
+                continue;
+            }
+
+            switch (item.Value)
+            {
+                case ReflectionScriptDynProperty property:
+                    EmitReflectionScriptProperty(body, item.Key, memberName, property, issues, generatedMembers);
+                    break;
+                case ReflectionScriptDynMethod method:
+                    EmitReflectionScriptMethod(body, item.Key, memberName, method, issues, generatedMembers);
+                    break;
+                case DynProperty property:
+                    EmitAttachedProperty(body, item.Key, memberName, property, issues, generatedMembers);
+                    break;
+                default:
+                    AddIssue(issues, "RSCS_UNSUPPORTED_EM", item.Key, "Extension member type is not supported by C# generation: " + item.Value.GetType().FullName);
+                    break;
+            }
+        }
+    }
+
+    private static void EmitAttachedProperty(
+        StringBuilder body,
+        string extensionMemberKey,
+        string memberName,
+        DynProperty property,
+        List<ReflectionScriptCSharpGenerationIssue> issues,
+        List<ReflectionScriptCSharpGeneratedMember> generatedMembers)
+    {
+        EmitMemberTrace(body, extensionMemberKey, property, "attached property");
+        string initializer = "";
+        try
+        {
+            if (TryFormatLiteral(property.GetValue(new DynHost(new object(), typeof(object))), property.ReturnType, out string literal))
+            {
+                initializer = " = " + literal + ";";
+            }
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or NotSupportedException)
+        {
+            AddIssue(issues, "RSCS_ATTACHED_VALUE_SKIPPED", extensionMemberKey, "Attached property initializer was skipped: " + ex.Message);
+        }
+
+        body.AppendLine("        public " + FormatTypeName(property.ReturnType) + " " + memberName + " { get; set; }" + initializer);
+        body.AppendLine();
+        generatedMembers.Add(new ReflectionScriptCSharpGeneratedMember
+        {
+            ExtensionMemberKey = extensionMemberKey,
+            MemberName = memberName,
+            Kind = "attached property"
+        });
+    }
+
+    private static void EmitReflectionScriptProperty(
+        StringBuilder body,
+        string extensionMemberKey,
+        string memberName,
+        ReflectionScriptDynProperty property,
+        List<ReflectionScriptCSharpGenerationIssue> issues,
+        List<ReflectionScriptCSharpGeneratedMember> generatedMembers)
+    {
+        EmitMemberTrace(body, extensionMemberKey, property, property.IsStored ? "stored ReflectionScript property" : "ReflectionScript property");
+        string typeName = FormatTypeName(property.ReturnType);
+        if (property.IsStored)
+        {
+            string initializer = TryFormatLiteral(property.GetValue(new DynHost(new object(), typeof(object))), property.ReturnType, out string literal)
+                ? " = " + literal + ";"
+                : "";
+            EmitScriptSourceAttribute(body, property);
+            body.AppendLine("        public " + typeName + " " + memberName + " { get; set; }" + initializer);
+            body.AppendLine();
+            generatedMembers.Add(new ReflectionScriptCSharpGeneratedMember
+            {
+                ExtensionMemberKey = extensionMemberKey,
+                MemberName = memberName,
+                Kind = "stored ReflectionScript property"
+            });
+            return;
+        }
+
+        if (TryGetAccessorGetterSource(property.Source, out string getterSource)
+            && TryTranslateReturnExpression(getterSource, out string getterExpression))
+        {
+            EmitScriptSourceAttribute(body, property);
+            body.AppendLine("        public " + typeName + " " + memberName + " => " + getterExpression + ";");
+            body.AppendLine();
+            generatedMembers.Add(CreateTranslatedGeneratedMember(extensionMemberKey, memberName, "ReflectionScript property"));
+            return;
+        }
+
+        string getterTranslationError = "";
+        if (TryGetAccessorGetterSource(property.Source, out getterSource)
+            && TryTranslateScriptBody(getterSource, property.ReturnType, [], out string getterBody, out getterTranslationError))
+        {
+            EmitScriptSourceAttribute(body, property);
+            body.AppendLine("        public " + typeName + " " + memberName);
+            body.AppendLine("        {");
+            body.AppendLine("            get");
+            body.AppendLine("            {");
+            EmitIndentedBody(body, getterBody, 4);
+            body.AppendLine("            }");
+            body.AppendLine("        }");
+            body.AppendLine();
+            generatedMembers.Add(CreateTranslatedGeneratedMember(extensionMemberKey, memberName, "ReflectionScript property"));
+            return;
+        }
+        else if (!string.IsNullOrWhiteSpace(getterTranslationError))
+        {
+            AddIssue(issues, "RSCS_TRANSLATION_FALLBACK", extensionMemberKey, getterTranslationError);
+        }
+
+        if (ReflectionScriptPropertyAccessorParser.TryParseAccessorSource(property.Source, out ReflectionScriptPropertyAccessors accessors, out _)
+            && accessors.HasSetter)
+        {
+            string translatedGetter = "";
+            string translatedSetter = "";
+            bool getterTranslated = accessors.HasGetter
+                && TryTranslateScriptBody(accessors.CreateGetterSource(), property.ReturnType, [], out translatedGetter, out _);
+            bool setterTranslated = TryTranslateScriptBody(accessors.CreateSetterSource(), typeof(void), [accessors.SetValueName], out translatedSetter, out _);
+            if (getterTranslated && setterTranslated)
+            {
+                EmitScriptSourceAttribute(body, property);
+                body.AppendLine("        public " + typeName + " " + memberName);
+                body.AppendLine("        {");
+                body.AppendLine("            get");
+                body.AppendLine("            {");
+                EmitIndentedBody(body, translatedGetter, 4);
+                body.AppendLine("            }");
+                body.AppendLine("            set");
+                body.AppendLine("            {");
+                EmitIndentedBody(body, TranslateSetterValueName(translatedSetter, accessors.SetValueName), 4);
+                body.AppendLine("            }");
+                body.AppendLine("        }");
+                body.AppendLine();
+                generatedMembers.Add(CreateTranslatedGeneratedMember(extensionMemberKey, memberName, "ReflectionScript property"));
+                return;
+            }
+
+            EmitScriptSourceAttribute(body, property);
+            body.AppendLine("        public " + typeName + " " + memberName);
+            body.AppendLine("        {");
+            body.AppendLine("            get => (" + typeName + ")this.__RunReflectionScript(" + FormatStringLiteral(property.Name) + ", " + FormatStringLiteral(property.Source) + ");");
+            body.AppendLine("            set => this.__SetReflectionScriptProperty(" + FormatStringLiteral(property.Name) + ", " + FormatStringLiteral(property.Source) + ", value);");
+            body.AppendLine("        }");
+            body.AppendLine();
+        }
+        else
+        {
+            EmitScriptSourceAttribute(body, property);
+            body.AppendLine("        public " + typeName + " " + memberName + " => (" + typeName + ")this.__RunReflectionScript(" + FormatStringLiteral(property.Name) + ", " + FormatStringLiteral(property.Source) + ");");
+            body.AppendLine();
+        }
+
+        generatedMembers.Add(CreateFallbackGeneratedMember(extensionMemberKey, memberName, "ReflectionScript property"));
+    }
+
+    private static void EmitReflectionScriptMethod(
+        StringBuilder body,
+        string extensionMemberKey,
+        string memberName,
+        ReflectionScriptDynMethod method,
+        List<ReflectionScriptCSharpGenerationIssue> issues,
+        List<ReflectionScriptCSharpGeneratedMember> generatedMembers)
+    {
+        EmitMemberTrace(body, extensionMemberKey, method, "ReflectionScript method");
+        string returnType = FormatTypeName(method.ReturnType);
+        string parameters = FormatMethodParameters(method);
+        string argumentList = string.Join(", ", (method.Params ?? []).Select(parameter => SanitizeMemberIdentifier(parameter.ParamName)));
+        if (TryTranslateReturnExpression(method.Source, out string expression))
+        {
+            EmitScriptSourceAttribute(body, method);
+            body.AppendLine("        public " + returnType + " " + memberName + "(" + parameters + ")");
+            body.AppendLine("        {");
+            if (method.ReturnType == typeof(void))
+            {
+                body.AppendLine("            _ = " + expression + ";");
+                body.AppendLine("            return;");
+            }
+            else
+            {
+                body.AppendLine("            return " + expression + ";");
+            }
+
+            body.AppendLine("        }");
+            body.AppendLine();
+            generatedMembers.Add(CreateTranslatedGeneratedMember(extensionMemberKey, memberName, "ReflectionScript method"));
+            return;
+        }
+
+        string[] parameterNames = (method.Params ?? [])
+            .Select(parameter => SanitizeMemberIdentifier(parameter.ParamName))
+            .ToArray();
+        if (TryTranslateScriptBody(method.Source, method.ReturnType, parameterNames, out string translatedBody, out string translationError))
+        {
+            EmitScriptSourceAttribute(body, method);
+            body.AppendLine("        public " + returnType + " " + memberName + "(" + parameters + ")");
+            body.AppendLine("        {");
+            EmitIndentedBody(body, translatedBody, 3);
+            body.AppendLine("        }");
+            body.AppendLine();
+            generatedMembers.Add(CreateTranslatedGeneratedMember(extensionMemberKey, memberName, "ReflectionScript method"));
+            return;
+        }
+        else if (!string.IsNullOrWhiteSpace(translationError))
+        {
+            AddIssue(issues, "RSCS_TRANSLATION_FALLBACK", extensionMemberKey, translationError);
+        }
+
+        EmitScriptSourceAttribute(body, method);
+        body.AppendLine("        public " + returnType + " " + memberName + "(" + parameters + ")");
+        body.AppendLine("        {");
+        string invocation = "this.__RunReflectionScript(" + FormatStringLiteral(method.Name) + ", " + FormatStringLiteral(method.Source);
+        if (!string.IsNullOrWhiteSpace(argumentList))
+        {
+            invocation += ", " + argumentList;
+        }
+
+        invocation += ")";
+        if (method.ReturnType == typeof(void))
+        {
+            body.AppendLine("            " + invocation + ";");
+            body.AppendLine("            return;");
+        }
+        else
+        {
+            body.AppendLine("            return (" + returnType + ")" + invocation + ";");
+        }
+
+        body.AppendLine("        }");
+        body.AppendLine();
+        generatedMembers.Add(CreateFallbackGeneratedMember(extensionMemberKey, memberName, "ReflectionScript method"));
+    }
+
+    private static void EmitMemberTrace(StringBuilder body, string extensionMemberKey, DynMember member, string kind)
+    {
+        ReflectionScriptExtensionMemberIdentity identity = ReflectionScriptExtensionMemberIdentity.Parse(extensionMemberKey);
+        body.AppendLine("        // AutoWin EM: " + extensionMemberKey);
+        body.AppendLine("        // Kind: " + kind);
+        body.AppendLine("        // Identity root: " + identity.RootName);
+        if (identity.HasMinorPart)
+        {
+            body.AppendLine("        // Identity fork: " + identity.Minor);
+        }
+
+        body.AppendLine("        // Signature: " + ReflectionScriptDynMemberFormatter.FormatSignature(member, FormatTraceTypeName));
+        body.AppendLine("        // Fingerprint: " + ReflectionScriptFingerprint.FormatShort(member));
+        RecSiteDynAttribute recSite = member.Attributes?.OfType<RecSiteDynAttribute>().FirstOrDefault();
+        if (recSite is not null)
+        {
+            body.AppendLine("        // RecSite: " + recSite.RecSite);
+        }
+
+        foreach (ReflectionScriptDependencyDynAttribute dependency in member.Attributes?.OfType<ReflectionScriptDependencyDynAttribute>() ?? [])
+        {
+            body.AppendLine("        // Dependency: " + dependency.MemberName);
+        }
+
+        ReflectionScriptDocumentationDynAttribute docs = member.Attributes?.OfType<ReflectionScriptDocumentationDynAttribute>().FirstOrDefault();
+        if (docs is not null)
+        {
+            EmitTraceLine(body, "Summary", docs.Summary);
+            EmitTraceLine(body, "Usage", docs.Usage);
+            EmitTraceLine(body, "Notes", docs.Notes);
+        }
+
+        string source = GetReflectionScriptSource(member);
+        if (!string.IsNullOrWhiteSpace(source))
+        {
+            body.AppendLine("        // ReflectionScript source:");
+            foreach (string line in source.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n'))
+            {
+                body.AppendLine("        //   " + line);
+            }
+        }
+    }
+
+    private static void EmitTraceLine(StringBuilder body, string label, string value)
+    {
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            body.AppendLine("        // " + label + ": " + value.Replace("\r", "").Replace("\n", " "));
+        }
+    }
+
+    private static void EmitScriptSourceAttribute(StringBuilder body, DynMember member)
+    {
+        body.AppendLine("        [global::AutoWin.ReflectionScript.ScriptSourceDyn(" + FormatStringLiteral(ReflectionScriptFingerprint.GetOrCreate(member).CombinedFingerprintHex) + ")]");
+        RecSiteDynAttribute recSite = member.Attributes?.OfType<RecSiteDynAttribute>().FirstOrDefault();
+        if (recSite is not null)
+        {
+            body.AppendLine("        [global::AutoWin.ReflectionScript.RecSiteDyn("
+                + FormatStringLiteral(recSite.RecSite)
+                + ", "
+                + FormatStringLiteral(recSite.ParentRecSite)
+                + ", "
+                + recSite.ChangeRatio.ToString("R", global::System.Globalization.CultureInfo.InvariantCulture)
+                + ", "
+                + FormatStringLiteral(recSite.ChangeKind)
+                + ")]");
+        }
+    }
+
+    private static void EmitRuntimeFallbackSupport(StringBuilder body, string className)
+    {
+        body.AppendLine("        private global::AutoWin.DynType.DynHost __autoWinRuntimeHost;");
+        body.AppendLine();
+        body.AppendLine("        private global::AutoWin.DynType.DynHost __GetAutoWinRuntimeHost()");
+        body.AppendLine("        {");
+        body.AppendLine("            return this.__autoWinRuntimeHost ??= new global::AutoWin.DynType.DynHost(this, typeof(" + className + "));");
+        body.AppendLine("        }");
+        body.AppendLine();
+        body.AppendLine("        private object __RunReflectionScript(string memberName, string source, params object[] args)");
+        body.AppendLine("        {");
+        body.AppendLine("            global::AutoWin.ReflectionScript.ReflectionScriptResult result = global::AutoWin.ReflectionScript.ReflectionScriptRuntime.Execute(");
+        body.AppendLine("                global::AutoWin.ReflectionScript.ReflectionScriptExecutionRequestFactory.Create(");
+        body.AppendLine("                    this.__GetAutoWinRuntimeHost(),");
+        body.AppendLine("                    source,");
+        body.AppendLine("                    memberName,");
+        body.AppendLine("                    args ?? global::System.Array.Empty<object>()));");
+        body.AppendLine("            if (!result.Success)");
+        body.AppendLine("            {");
+        body.AppendLine("                throw new global::System.InvalidOperationException(result.ErrorMessage);");
+        body.AppendLine("            }");
+        body.AppendLine();
+        body.AppendLine("            return result.ReturnValue;");
+        body.AppendLine("        }");
+        body.AppendLine();
+        body.AppendLine("        private void __SetReflectionScriptProperty(string memberName, string source, object value)");
+        body.AppendLine("        {");
+        body.AppendLine("            if (!global::AutoWin.ReflectionScript.ReflectionScriptPropertyAccessorParser.TryParseAccessorSource(source, out global::AutoWin.ReflectionScript.ReflectionScriptPropertyAccessors accessors, out string errorMessage) || !accessors.HasSetter)");
+        body.AppendLine("            {");
+        body.AppendLine("                throw new global::System.InvalidOperationException(errorMessage ?? \"ReflectionScript property setter is not defined: \" + memberName);");
+        body.AppendLine("            }");
+        body.AppendLine();
+        body.AppendLine("            global::AutoWin.ReflectionScript.ReflectionScriptExecutionRequest request = global::AutoWin.ReflectionScript.ReflectionScriptExecutionRequestFactory.Create(");
+        body.AppendLine("                this.__GetAutoWinRuntimeHost(),");
+        body.AppendLine("                accessors.CreateSetterSource(),");
+        body.AppendLine("                memberName,");
+        body.AppendLine("                global::System.Array.Empty<object>());");
+        body.AppendLine("            request.Context.Variables[accessors.SetValueName] = value;");
+        body.AppendLine("            global::AutoWin.ReflectionScript.ReflectionScriptResult result = global::AutoWin.ReflectionScript.ReflectionScriptRuntime.Execute(request);");
+        body.AppendLine("            if (!result.Success)");
+        body.AppendLine("            {");
+        body.AppendLine("                throw new global::System.InvalidOperationException(result.ErrorMessage);");
+        body.AppendLine("            }");
+        body.AppendLine("        }");
+    }
+
+    private static string WrapInClass(string namespaceName, string className, DynHost host, string body, string baseTypeName)
+    {
+        StringBuilder source = new();
+        source.AppendLine("using System;");
+        source.AppendLine();
+        string safeNamespace = FormatNamespace(namespaceName);
+        if (!string.IsNullOrWhiteSpace(safeNamespace))
+        {
+            source.AppendLine("namespace " + safeNamespace);
+            source.AppendLine("{");
+        }
+
+        source.AppendLine("    [global::AutoWin.ReflectionScript.ProtoTypeDyn(" + FormatStringLiteral(host.HostId.ToString()) + ", " + FormatStringLiteral(FormatTraceTypeName(host.DataType)) + ")]");
+        source.AppendLine("    [global::AutoWin.ReflectionScript.RecSiteDyn(" + FormatStringLiteral(host.RecSiteHex) + ")]");
+        source.AppendLine("    public partial class " + className + (string.IsNullOrWhiteSpace(baseTypeName) ? "" : " : " + baseTypeName));
+        source.AppendLine("    {");
+        source.Append(body);
+        source.AppendLine();
+        source.AppendLine("    }");
+        if (!string.IsNullOrWhiteSpace(safeNamespace))
+        {
+            source.AppendLine("}");
+        }
+
+        return source.ToString();
+    }
+
+    private static bool TryGetInheritableBaseType(Type type, out string baseTypeName, out string blockedReason)
+    {
+        baseTypeName = "";
+        blockedReason = "";
+        if (type is null)
+        {
+            blockedReason = "The prototype data type is not known, so an inherited class cannot be generated.";
+            return false;
+        }
+
+        if (!type.IsClass)
+        {
+            blockedReason = "The prototype data type is not a class.";
+            return false;
+        }
+
+        if (type.IsSealed)
+        {
+            blockedReason = "The prototype data type is sealed.";
+            return false;
+        }
+
+        if (!IsExternallyVisible(type))
+        {
+            blockedReason = "The prototype data type is not public, so generated source in another assembly may not be able to reference it.";
+            return false;
+        }
+
+        if (!GetAccessibleConstructors(type).Any())
+        {
+            blockedReason = "The prototype data type has no public or protected constructors that generated source can call.";
+            return false;
+        }
+
+        baseTypeName = FormatTypeName(type);
+        return true;
+    }
+
+    private static bool IsExternallyVisible(Type type)
+    {
+        if (type.IsPublic)
+        {
+            return true;
+        }
+
+        if (!type.IsNested)
+        {
+            return false;
+        }
+
+        for (Type current = type; current is not null; current = current.DeclaringType)
+        {
+            if (!current.IsNestedPublic && !current.IsPublic)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static IEnumerable<ConstructorInfo> GetAccessibleConstructors(Type type)
+    {
+        return type.GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+            .Where(constructor => constructor.IsPublic || constructor.IsFamily || constructor.IsFamilyOrAssembly);
+    }
+
+    private static ReflectionScriptCSharpGeneratedMember CreateTranslatedGeneratedMember(string extensionMemberKey, string memberName, string kind)
+    {
+        return new ReflectionScriptCSharpGeneratedMember
+        {
+            ExtensionMemberKey = extensionMemberKey,
+            MemberName = memberName,
+            Kind = kind,
+            WasTranslated = true
+        };
+    }
+
+    private static ReflectionScriptCSharpGeneratedMember CreateFallbackGeneratedMember(string extensionMemberKey, string memberName, string kind)
+    {
+        return new ReflectionScriptCSharpGeneratedMember
+        {
+            ExtensionMemberKey = extensionMemberKey,
+            MemberName = memberName,
+            Kind = kind,
+            UsesRuntimeFallback = true
+        };
+    }
+
+    private static bool TryGetAccessorGetterSource(string source, out string getterSource)
+    {
+        getterSource = source ?? "";
+        if (!ReflectionScriptPropertyAccessorParser.TryParseAccessorSource(source, out ReflectionScriptPropertyAccessors accessors, out _))
+        {
+            return true;
+        }
+
+        if (!accessors.HasGetter)
+        {
+            return false;
+        }
+
+        getterSource = accessors.CreateGetterSource();
+        return true;
+    }
+
+    private static bool TryTranslateScriptBody(
+        string source,
+        Type returnType,
+        string[] parameterNames,
+        out string csharpBody,
+        out string errorMessage)
+    {
+        csharpBody = "";
+        errorMessage = "";
+        ReflectionScriptCSharpTranslationResult translation = new ReflectionScriptCSharpTranslator().TranslateBody(
+            source,
+            new ReflectionScriptCSharpTranslationOptions
+            {
+                ReturnType = returnType,
+                ParameterNames = parameterNames ?? []
+            });
+        if (!translation.Success)
+        {
+            errorMessage = translation.ErrorMessage;
+            return false;
+        }
+
+        csharpBody = translation.Body;
+        return true;
+    }
+
+    private static void EmitIndentedBody(StringBuilder body, string translatedBody, int indentLevel)
+    {
+        string indent = new(' ', indentLevel * 4);
+        foreach (string line in (translatedBody ?? "").Replace("\r\n", "\n").Replace('\r', '\n').Split('\n'))
+        {
+            body.AppendLine(indent + line);
+        }
+    }
+
+    private static string TranslateSetterValueName(string translatedSetter, string sourceValueName)
+    {
+        if (string.IsNullOrWhiteSpace(sourceValueName) || string.Equals(sourceValueName, "value", StringComparison.Ordinal))
+        {
+            return translatedSetter;
+        }
+
+        return Regex.Replace(
+            translatedSetter ?? "",
+            @"\b" + Regex.Escape(sourceValueName) + @"\b",
+            "value",
+            RegexOptions.CultureInvariant);
+    }
+
+    private static bool TryTranslateReturnExpression(string source, out string csharpExpression)
+    {
+        csharpExpression = "";
+        ReflectionScriptCSharpTranslationResult translation = new ReflectionScriptCSharpTranslator().TranslateReturnExpression(source);
+        if (!translation.Success)
+        {
+            return false;
+        }
+
+        csharpExpression = translation.Expression;
+        return true;
+    }
+
+    private static string FormatMethodParameters(DynMember member)
+    {
+        (string ParamName, Type ParamType)[] parameters = member.Params ?? [];
+        return string.Join(", ", parameters.Select((parameter, index) =>
+        {
+            string text = FormatTypeName(parameter.ParamType) + " " + SanitizeMemberIdentifier(parameter.ParamName);
+            if (ReflectionScriptDynMemberFormatter.TryGetDefaultValue(member, index, out object defaultValue)
+                && TryFormatLiteral(defaultValue, parameter.ParamType, out string literal))
+            {
+                text += " = " + literal;
+            }
+
+            return text;
+        }));
+    }
+
+    private static string GetReflectionScriptSource(DynMember member)
+    {
+        return member switch
+        {
+            ReflectionScriptDynProperty property => property.IsStored ? "" : property.Source,
+            ReflectionScriptDynMethod method => method.Source,
+            _ => member?.Attributes?.OfType<ReflectionScriptSourceDynAttribute>().FirstOrDefault()?.Source ?? ""
+        };
+    }
+
+    private static bool TryFormatLiteral(object value, Type targetType, out string literal)
+    {
+        literal = null;
+        if (value is null)
+        {
+            literal = "null";
+            return !targetType.IsValueType || Nullable.GetUnderlyingType(targetType) is not null;
+        }
+
+        Type valueType = value.GetType();
+        if (value is string text)
+        {
+            literal = FormatStringLiteral(text);
+            return true;
+        }
+
+        if (value is char ch)
+        {
+            literal = "'" + ch.ToString().Replace("\\", "\\\\").Replace("'", "\\'") + "'";
+            return true;
+        }
+
+        if (value is bool flag)
+        {
+            literal = flag ? "true" : "false";
+            return true;
+        }
+
+        if (valueType.IsEnum)
+        {
+            literal = FormatTypeName(valueType) + "." + value;
+            return true;
+        }
+
+        switch (Type.GetTypeCode(valueType))
+        {
+            case TypeCode.Byte:
+            case TypeCode.SByte:
+            case TypeCode.Int16:
+            case TypeCode.UInt16:
+            case TypeCode.Int32:
+                literal = Convert.ToString(value, CultureInfo.InvariantCulture);
+                return true;
+            case TypeCode.UInt32:
+                literal = Convert.ToString(value, CultureInfo.InvariantCulture) + "U";
+                return true;
+            case TypeCode.Int64:
+                literal = Convert.ToString(value, CultureInfo.InvariantCulture) + "L";
+                return true;
+            case TypeCode.UInt64:
+                literal = Convert.ToString(value, CultureInfo.InvariantCulture) + "UL";
+                return true;
+            case TypeCode.Single:
+                literal = Convert.ToString(value, CultureInfo.InvariantCulture) + "F";
+                return true;
+            case TypeCode.Double:
+                literal = Convert.ToString(value, CultureInfo.InvariantCulture) + "D";
+                return true;
+            case TypeCode.Decimal:
+                literal = Convert.ToString(value, CultureInfo.InvariantCulture) + "M";
+                return true;
+        }
+
+        return false;
+    }
+
+    private static string FormatStringLiteral(string text)
+    {
+        return "\"" + (text ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r", "\\r").Replace("\n", "\\n") + "\"";
+    }
+
+    private static string FormatTypeName(Type type)
+    {
+        type ??= typeof(object);
+        Type nullableUnderlying = Nullable.GetUnderlyingType(type);
+        if (nullableUnderlying is not null)
+        {
+            return FormatTypeName(nullableUnderlying) + "?";
+        }
+
+        if (type.IsArray)
+        {
+            return FormatTypeName(type.GetElementType()) + "[]";
+        }
+
+        if (type == typeof(void)) return "void";
+        if (type == typeof(object)) return "object";
+        if (type == typeof(string)) return "string";
+        if (type == typeof(bool)) return "bool";
+        if (type == typeof(byte)) return "byte";
+        if (type == typeof(sbyte)) return "sbyte";
+        if (type == typeof(short)) return "short";
+        if (type == typeof(ushort)) return "ushort";
+        if (type == typeof(int)) return "int";
+        if (type == typeof(uint)) return "uint";
+        if (type == typeof(long)) return "long";
+        if (type == typeof(ulong)) return "ulong";
+        if (type == typeof(float)) return "float";
+        if (type == typeof(double)) return "double";
+        if (type == typeof(decimal)) return "decimal";
+        if (type == typeof(char)) return "char";
+
+        if (type.IsGenericType)
+        {
+            string genericName = (type.GetGenericTypeDefinition().FullName ?? type.Name).Replace('+', '.');
+            int tickIndex = genericName.IndexOf('`');
+            if (tickIndex >= 0)
+            {
+                genericName = genericName[..tickIndex];
+            }
+
+            return "global::" + genericName + "<" + string.Join(", ", type.GetGenericArguments().Select(FormatTypeName)) + ">";
+        }
+
+        return "global::" + (type.FullName ?? type.Name).Replace('+', '.');
+    }
+
+    private static string FormatTraceTypeName(Type type)
+    {
+        return type?.FullName ?? type?.Name ?? "object";
+    }
+
+    private static string FormatNamespace(string namespaceName)
+    {
+        if (string.IsNullOrWhiteSpace(namespaceName))
+        {
+            return "";
+        }
+
+        return string.Join(".", namespaceName
+            .Split('.', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(part => SanitizeTypeIdentifier(part, "Generated")));
+    }
+
+    private static string SanitizeTypeIdentifier(string value, string fallback)
+    {
+        string identifier = SanitizeIdentifier(value, fallback);
+        return identifier.StartsWith('@') ? identifier[1..] : identifier;
+    }
+
+    private static string SanitizeMemberIdentifier(string value)
+    {
+        return SanitizeIdentifier(value, "Member");
+    }
+
+    private static string SanitizeIdentifier(string value, string fallback)
+    {
+        string text = string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();
+        StringBuilder builder = new();
+        for (int i = 0; i < text.Length; i++)
+        {
+            char c = text[i];
+            builder.Append(IsIdentifierPart(c) ? c : '_');
+        }
+
+        if (builder.Length == 0 || !IsIdentifierStart(builder[0]))
+        {
+            builder.Insert(0, '_');
+        }
+
+        string identifier = builder.ToString();
+        return IsCSharpKeyword(identifier) ? "@" + identifier : identifier;
+    }
+
+    private static bool IsIdentifierStart(char c)
+    {
+        return char.IsLetter(c) || c == '_';
+    }
+
+    private static bool IsIdentifierPart(char c)
+    {
+        return char.IsLetterOrDigit(c) || c == '_';
+    }
+
+    private static bool IsCSharpKeyword(string identifier)
+    {
+        return identifier is "abstract" or "as" or "base" or "bool" or "break" or "byte" or "case"
+            or "catch" or "char" or "checked" or "class" or "const" or "continue" or "decimal"
+            or "default" or "delegate" or "do" or "double" or "else" or "enum" or "event"
+            or "explicit" or "extern" or "false" or "finally" or "fixed" or "float" or "for"
+            or "foreach" or "goto" or "if" or "implicit" or "in" or "int" or "interface"
+            or "internal" or "is" or "lock" or "long" or "namespace" or "new" or "null"
+            or "object" or "operator" or "out" or "override" or "params" or "private"
+            or "protected" or "public" or "readonly" or "ref" or "return" or "sbyte"
+            or "sealed" or "short" or "sizeof" or "stackalloc" or "static" or "string"
+            or "struct" or "switch" or "this" or "throw" or "true" or "try" or "typeof"
+            or "uint" or "ulong" or "unchecked" or "unsafe" or "ushort" or "using"
+            or "virtual" or "void" or "volatile" or "while";
+    }
+
+    private static void AddIssue(List<ReflectionScriptCSharpGenerationIssue> issues, string code, string memberName, string message)
+    {
+        issues.Add(new ReflectionScriptCSharpGenerationIssue
+        {
+            Code = code,
+            MemberName = memberName ?? "",
+            Message = message ?? ""
+        });
+    }
+}

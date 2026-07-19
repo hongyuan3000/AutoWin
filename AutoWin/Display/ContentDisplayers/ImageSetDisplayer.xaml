@@ -1,0 +1,21 @@
+<local:ContentDisplayer x:Class="AutoWin.Display.ImageSetDisplayer"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:AutoWin.Display">
+    <StackPanel MinWidth="280">
+        <ComboBox x:Name="comboVariants" Margin="0,0,0,6" DisplayMemberPath="Label"
+                  SelectionChanged="comboVariants_SelectionChanged"/>
+        <DockPanel Margin="0,0,0,6">
+            <TextBlock x:Name="blockSize" DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center"/>
+            <Slider x:Name="sliderDisplaySize" Minimum="120" Maximum="900" Value="240"
+                    TickFrequency="40" IsSnapToTickEnabled="True" ValueChanged="sliderDisplaySize_ValueChanged"
+                    ToolTip="Change display size without modifying the stored image"/>
+        </DockPanel>
+        <TextBlock x:Name="blockMetadata" Margin="0,0,0,6" TextWrapping="Wrap"/>
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+            <Border BorderBrush="#A0A0A0" BorderThickness="1" Padding="4" HorizontalAlignment="Left">
+                <Image x:Name="previewImage" Stretch="Uniform" SnapsToDevicePixels="True"/>
+            </Border>
+        </ScrollViewer>
+    </StackPanel>
+</local:ContentDisplayer>

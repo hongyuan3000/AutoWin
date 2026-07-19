@@ -1,0 +1,44 @@
+<Window x:Class="AutoWin.Display.WinMsgBox"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:AutoWin.Display"
+        mc:Ignorable="d"
+        Title="Prompt Choice" Width="720" MinHeight="150" MinWidth="420" MaxHeight="800"
+        SizeToContent="Height"
+        Background="{DynamicResource AutoWin.WindowBackgroundBrush}"
+        FontFamily="Segoe UI" FontSize="13"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        WindowStartupLocation="CenterOwner"
+        Loaded="Window_Loaded"
+        PreviewKeyDown="Window_PreviewKeyDown">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="WinShellResources.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+    <Grid Margin="12" Background="{DynamicResource AutoWin.WindowBackgroundBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"></RowDefinition>
+            <RowDefinition Height="Auto"></RowDefinition>
+        </Grid.RowDefinitions>
+        <TextBox x:Name="txtMessage"
+                 Style="{StaticResource AutoWinReadOnlyPromptTextBoxStyle}"
+                 MaxHeight="560"
+                 MinHeight="32"
+                 VerticalAlignment="Top">
+            
+        </TextBox>
+        <Border Grid.Row="1" Style="{StaticResource AutoWinDialogFooterStyle}" Margin="0,12,0,0">
+            <WrapPanel Name="stackButtons" Style="{StaticResource AutoWinDialogFooterPanelStyle}" ButtonBase.Click="stackButtons_Click">
+                <WrapPanel.Resources>
+                    <Style TargetType="Button" BasedOn="{StaticResource AutoWinDialogButtonStyle}">
+                    </Style>
+                </WrapPanel.Resources>
+            </WrapPanel>
+        </Border>
+    </Grid>
+</Window>

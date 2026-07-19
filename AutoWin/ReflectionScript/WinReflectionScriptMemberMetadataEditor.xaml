@@ -1,0 +1,225 @@
+<Window x:Class="AutoWin.ReflectionScript.WinReflectionScriptMemberMetadataEditor"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="ReflectionScript Member" Height="620" Width="720"
+        WindowStartupLocation="CenterOwner">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="180"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="Name" VerticalAlignment="Center" Margin="0,0,8,8"/>
+            <TextBox x:Name="textName"
+                     Grid.Row="0"
+                     Grid.Column="1"
+                     Text="{Binding Model.Name, UpdateSourceTrigger=PropertyChanged}"
+                     TextChanged="textName_TextChanged"
+                     Margin="0,0,16,8"/>
+
+            <TextBlock Grid.Row="0" Grid.Column="2" Text="Kind" VerticalAlignment="Center" Margin="0,0,8,8"/>
+            <ComboBox x:Name="comboKind"
+                      Grid.Row="0"
+                      Grid.Column="3"
+                      SelectedItem="{Binding Model.Kind, Mode=TwoWay}"
+                      SelectionChanged="comboKind_SelectionChanged"
+                      Margin="0,0,0,8"/>
+
+            <TextBlock Grid.Row="1" Grid.Column="0" Text="Return type" VerticalAlignment="Center" Margin="0,0,8,8"/>
+            <ComboBox Grid.Row="1"
+                      Grid.Column="1"
+                      Grid.ColumnSpan="3"
+                      IsEditable="True"
+                      IsTextSearchEnabled="True"
+                      ItemsSource="{Binding TypeHints}"
+                      Text="{Binding Model.ReturnTypeName, UpdateSourceTrigger=PropertyChanged}"
+                      Margin="0,0,0,8"/>
+            <CheckBox x:Name="checkStoredProperty"
+                      Grid.Row="2"
+                      Grid.Column="1"
+                      Grid.ColumnSpan="3"
+                      Content="Stored property value"
+                      IsChecked="{Binding Model.IsStoredProperty, Mode=TwoWay}"
+                      Checked="checkStoredProperty_Changed"
+                      Unchecked="checkStoredProperty_Changed"
+                      Margin="0,0,0,8"/>
+            <TextBlock x:Name="textIdentity"
+                       Grid.Row="3"
+                       Grid.Column="1"
+                       Grid.ColumnSpan="3"
+                       Text="{Binding Model.IdentityDisplayText}"
+                       TextWrapping="Wrap"
+                       Foreground="DarkSlateGray"
+                       Margin="0,0,0,8"/>
+            <TextBlock Grid.Row="4"
+                       Grid.Column="0"
+                       Text="RecSite"
+                       VerticalAlignment="Center"
+                       Margin="0,0,8,8"/>
+            <TextBlock Grid.Row="4"
+                       Grid.Column="1"
+                       Grid.ColumnSpan="3"
+                       Text="{Binding Model.RecSiteDisplayText}"
+                       TextWrapping="Wrap"
+                       Foreground="DarkSlateGray"
+                       Margin="0,0,0,8"/>
+            <TextBlock Grid.Row="5"
+                       Grid.Column="0"
+                       Text="History"
+                       VerticalAlignment="Top"
+                       Margin="0,0,8,8"/>
+            <TextBlock Grid.Row="5"
+                       Grid.Column="1"
+                       Grid.ColumnSpan="3"
+                       Text="{Binding Model.RecSiteHistoryDisplayText}"
+                       TextWrapping="Wrap"
+                       Foreground="DarkSlateGray"
+                       Margin="0,0,0,8"/>
+        </Grid>
+
+        <GroupBox x:Name="groupParameters" Grid.Row="1" Header="Method Parameters" Margin="0,0,0,8">
+            <DockPanel Margin="8">
+                <StackPanel DockPanel.Dock="Right" Width="96" Margin="8,0,0,0">
+                    <Button Padding="8,4" Margin="0,0,0,8" Click="bttnAddParameter_Click">Add</Button>
+                    <Button Padding="8,4" Click="bttnRemoveParameter_Click">Remove</Button>
+                </StackPanel>
+                <DataGrid x:Name="gridParameters"
+                          ItemsSource="{Binding Model.Parameters}"
+                          AutoGenerateColumns="False"
+                          CanUserAddRows="False"
+                          MinHeight="110">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Name" Binding="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Width="*"/>
+                        <DataGridTemplateColumn Header="Type" Width="2*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding TypeName}"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                            <DataGridTemplateColumn.CellEditingTemplate>
+                                <DataTemplate>
+                                    <ComboBox IsEditable="True"
+                                              IsTextSearchEnabled="True"
+                                              ItemsSource="{Binding DataContext.TypeHints, RelativeSource={RelativeSource AncestorType=Window}}"
+                                              Text="{Binding TypeName, UpdateSourceTrigger=PropertyChanged}"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellEditingTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridCheckBoxColumn Header="Default" Binding="{Binding HasDefaultValue, UpdateSourceTrigger=PropertyChanged}" Width="Auto"/>
+                        <DataGridTextColumn Header="Default Value" Binding="{Binding DefaultValueText, UpdateSourceTrigger=PropertyChanged}" Width="2*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </GroupBox>
+
+        <GroupBox x:Name="groupStoredProperty" Grid.Row="1" Header="Stored Property" Margin="0,0,0,8">
+            <Grid Margin="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0"
+                           Text="Value"
+                           VerticalAlignment="Center"
+                           Margin="0,0,8,0"/>
+                <TextBox Grid.Column="1"
+                         Text="{Binding Model.StoredValueText, UpdateSourceTrigger=PropertyChanged}"
+                         ToolTip="Initial stored value. Use null for null. String values are entered without quotes; numeric/bool values use normal text."/>
+            </Grid>
+        </GroupBox>
+
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="260"/>
+            </Grid.ColumnDefinitions>
+
+            <GroupBox Grid.Column="0" Header="Documentation">
+                <Grid Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="Summary"/>
+                    <TextBox Grid.Row="0" Margin="72,0,0,8" Text="{Binding Model.Summary, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBlock Grid.Row="1" Text="Usage"/>
+                    <TextBox Grid.Row="1" Margin="72,0,0,8" Text="{Binding Model.Usage, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBlock Grid.Row="2" Text="Notes" Margin="0,4,0,0"/>
+                    <TextBox Grid.Row="2"
+                             Margin="72,0,0,8"
+                             AcceptsReturn="True"
+                             VerticalScrollBarVisibility="Auto"
+                             Text="{Binding Model.Notes, UpdateSourceTrigger=PropertyChanged}"/>
+                    <Expander Grid.Row="3" Header="Additional DynAttributes JSON" Margin="0,8,0,0">
+                        <DockPanel Margin="0,8,0,0">
+                            <TextBlock DockPanel.Dock="Top"
+                                       Text="Use [{ type, args, properties }] for extra DynAttributes. ReflectionScript metadata is managed above."
+                                       TextWrapping="Wrap"
+                                       Margin="0,0,0,8"/>
+                            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <Button Padding="8,3" Margin="0,0,8,0" Click="bttnAddDisplayAttribute_Click">Add Display</Button>
+                                <Button Padding="8,3" Margin="0,0,8,0" Click="bttnAddPeerAccessibleAttribute_Click">Add Peer Access</Button>
+                                <Button Padding="8,3" Margin="0,0,8,0" Click="bttnAddBudgetAttribute_Click">Add Budget</Button>
+                                <Button Padding="8,3" Margin="0,0,8,0" Click="bttnAddInlineActionAttribute_Click">Add Inline Action</Button>
+                                <Button Padding="8,3" Margin="0,0,8,0" Click="bttnValidateAttributes_Click">Validate</Button>
+                                <Button Padding="8,3" Click="bttnShowAttributeTypes_Click">Attribute Types</Button>
+                            </WrapPanel>
+                            <TextBox x:Name="textAdditionalAttributes"
+                                     MinHeight="92"
+                                     AcceptsReturn="True"
+                                     AcceptsTab="True"
+                                     VerticalScrollBarVisibility="Auto"
+                                     HorizontalScrollBarVisibility="Auto"
+                                     TextWrapping="NoWrap"
+                                     FontFamily="Consolas"
+                                     Text="{Binding Model.AdditionalAttributesText, UpdateSourceTrigger=PropertyChanged}"/>
+                        </DockPanel>
+                    </Expander>
+                </Grid>
+            </GroupBox>
+
+            <GroupBox Grid.Column="2" Header="Dependencies">
+                <DockPanel Margin="8">
+                    <TextBlock DockPanel.Dock="Top" Text="Same-host EM dependencies" Margin="0,0,0,8"/>
+                    <TextBlock DockPanel.Dock="Bottom"
+                               Text="{Binding Model.DependencySuggestionMessage}"
+                               TextWrapping="Wrap"
+                               Margin="0,8,0,0"/>
+                    <ListBox ItemsSource="{Binding Model.Dependencies}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" Content="{Binding DisplayName}"/>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </GroupBox>
+        </Grid>
+
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button MinWidth="80" Padding="10,4" Margin="0,0,8,0" IsDefault="True" Click="bttnOk_Click">OK</Button>
+            <Button MinWidth="80" Padding="10,4" IsCancel="True">Cancel</Button>
+        </StackPanel>
+    </Grid>
+</Window>

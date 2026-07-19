@@ -1,0 +1,59 @@
+<Window x:Class="AutoWin.ExperimentingFeaturesWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Title="AutoWin Experimenting Features" Height="460" Width="820">
+    <Grid Margin="16">
+        <Grid.Resources>
+            <Style TargetType="Button">
+                <Setter Property="MinWidth" Value="170"/>
+                <Setter Property="Margin" Value="0,0,8,8"/>
+                <Setter Property="Padding" Value="10,5"/>
+            </Style>
+        </Grid.Resources>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0"
+                   FontSize="18"
+                   FontWeight="SemiBold"
+                   Margin="0,0,0,8"
+                   Text="Experimenting Features"/>
+        <TextBlock Grid.Row="1"
+                   Margin="0,0,0,16"
+                   TextWrapping="Wrap"
+                   Text="These tools are still useful, but they are not part of the main demo path yet."/>
+
+        <StackPanel Grid.Row="2">
+            <Label Padding="0,0,0,4" Content="Automation Tools"/>
+            <WrapPanel>
+                <Button x:Name="bttnStartWinInfoMgr" Click="bttnStartWinInfoMgr_Click">Window Info Manager</Button>
+                <Button x:Name="bttnStartWinInput" Click="bttnStartWinInput_Click">Input Script Generator</Button>
+                <Button x:Name="bttnScreenFuncsGenerator" IsEnabled="False">Screen Funcs Generator</Button>
+            </WrapPanel>
+
+            <Label Padding="0,12,0,4" Content="Data Experiments"/>
+            <WrapPanel>
+                <Button x:Name="bttnStartListDisplayerListOfList" Click="bttnStartListDisplayerListOfList_Click">List of List</Button>
+                <Button x:Name="bttnStartItemMapper" Click="bttnStartItemMapper_Click">Items Mapper</Button>
+                <Button x:Name="bttnAwFuncs" Click="bttnAwFuncs_Click">AW Funcs</Button>
+            </WrapPanel>
+
+            <Label Padding="0,12,0,4" Content="Dynamic Menu Experiments"/>
+            <WrapPanel>
+                <Button x:Name="bttnFloatMenuEditor" IsEnabled="False">Float Menu Editor</Button>
+                <Button x:Name="bttnContextMenuEditor" IsEnabled="False">Context Menu Editor</Button>
+            </WrapPanel>
+
+            <Label Padding="0,12,0,4" Content="Diagnostics"/>
+            <WrapPanel>
+                <Button x:Name="bttnTest" Click="bttnTest_Click">Test Harness</Button>
+            </WrapPanel>
+        </StackPanel>
+    </Grid>
+</Window>

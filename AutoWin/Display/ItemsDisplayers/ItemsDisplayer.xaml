@@ -1,0 +1,140 @@
+﻿<local:ContentDisplayer x:Class="AutoWin.Display.ItemsDisplayer"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:local="clr-namespace:AutoWin.Display"
+             mc:Ignorable="d" 
+             d:DesignHeight="450" d:DesignWidth="1000"
+             x:Name="_root"
+             >
+    <local:ContentDisplayer.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="../DisplayResources.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </local:ContentDisplayer.Resources>
+    <Grid Background="{DynamicResource AutoWin.PanelBackgroundBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"></RowDefinition>
+            <RowDefinition Height="*"></RowDefinition>
+        </Grid.RowDefinitions>
+        <ToolBarTray Grid.Row="0" Name="menuMain" Background="{DynamicResource AutoWin.HeaderBackgroundBrush}">
+            <ToolBar ToolBarTray.IsLocked="True">
+                <Button Name="bttnRefresh" Style="{StaticResource HeaderFrameToolButtonStyle}" Click="bttnRefresh_Click" ToolTip="Refresh the collection view">Refresh</Button>
+                <Button Name="bttnShowDetail" Style="{StaticResource HeaderFrameToolButtonStyle}" Click="bttnShowDetail_Click" ToolTip="Show or hide the selected item detail pane">Detail</Button>
+                <Button Name="bttnShowFilter" Style="{StaticResource HeaderFrameToolButtonStyle}" Click="bttnShowFilter_Click" ToolTip="Show or hide the filter editor">Filter</Button>
+                <Button Name="bttnShowSettings" Style="{StaticResource HeaderFrameToolButtonStyle}" Click="bttnShowSettings_Click" ToolTip="Show or hide display settings">Settings</Button>
+                <Separator></Separator>
+                <Button Name="bttnAddNew" Style="{StaticResource HeaderFrameToolButtonStyle}" Click="bttnAddNew_Click" ToolTip="Add a new item">Add</Button>
+                <Button Name="bttnBatchRun" Style="{StaticResource HeaderFrameToolButtonStyle}" Click="bttnBatchRun_Click" ToolTip="Run a method across selected or all list items">Batch</Button>
+            </ToolBar>
+        </ToolBarTray>
+        <!--<DockPanel Grid.Row="1">
+        </DockPanel>-->
+        <Grid Name="gridData" Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="colItems" Width="5*"/>
+                <ColumnDefinition x:Name="colSplitter" Width="3"/>
+                <ColumnDefinition x:Name="colDetail" Width="3*"></ColumnDefinition>
+            </Grid.ColumnDefinitions>
+            <GridSplitter x:Name="splitterDetail" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ResizeDirection="Columns" Background="{DynamicResource AutoWin.BorderBrush}"/>
+            <Grid Grid.Column="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"></RowDefinition>
+                    <RowDefinition Height="Auto"></RowDefinition>
+                </Grid.RowDefinitions>
+                <DataGrid Grid.Column="0" x:Name="dgItems" Margin="0,0,3,0" HorizontalAlignment="Stretch" IsReadOnly="True" AutoGeneratingColumn="dgItems_AutoGeneratingColumn" SelectionChanged="dgItems_SelectionChanged" AutoGenerateColumns="False"
+                          Background="{DynamicResource AutoWin.PanelBackgroundBrush}"
+                          RowBackground="{DynamicResource AutoWin.GridRowBackgroundBrush}"
+                          AlternatingRowBackground="{DynamicResource AutoWin.GridAlternatingRowBackgroundBrush}"
+                          BorderBrush="{DynamicResource AutoWin.BorderBrush}"
+                          RowHeight="{DynamicResource AutoWin.GridRowHeight}">
+                    <DataGrid.Resources>
+                        <Style TargetType="MenuItem" >
+                            <Style.Triggers>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Foreground" Value="Blue"/>
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                        <ContextMenu x:Key="ColumnHeaderContextMenu" Name="cmenuColumnHeader" MenuItem.Click="cmenuColumnHeader_Click" Opened="cmenuColumnHeader_Opened">
+                            <!--<TextBlock VerticalAlignment="Center" FontWeight="Bold" >Column ContextMenu</TextBlock>-->
+                            <MenuItem Name="cmiTitle" Header="Column ContextMenu" FontWeight="Bold" FontStyle="Italic" IsEnabled="False"></MenuItem>
+                            <!--<Separator >
+                                <Separator.Template>
+                                    <ControlTemplate>
+                                        
+                                    </ControlTemplate>
+                                </Separator.Template>
+                            </Separator>-->
+                            <MenuItem Name="cmiColViewExpand"  Header="Expand" />
+                            <MenuItem Name="cmiColViewCollapseChildren" Header="Collapse children" />
+                            <MenuItem Name="cmiColViewDelete" Header="Delete column" />
+                            <Separator></Separator>
+                            <MenuItem Name="cmiColClearSortings" Header="Clear sortings view" />
+                            <Separator></Separator>
+                            <MenuItem Name="cmiColBatchValue" Header="Batch Get/Set value" />
+                        </ContextMenu>
+                        <Style TargetType="DataGridColumnHeader">
+                            <Setter Property="ContextMenu" Value="{StaticResource ColumnHeaderContextMenu}"></Setter>
+                            <Setter Property="Background" Value="{DynamicResource AutoWin.GridHeaderBackgroundBrush}"></Setter>
+                            <Setter Property="Foreground" Value="{DynamicResource AutoWin.HeaderForegroundBrush}"></Setter>
+                            <Setter Property="Padding" Value="{DynamicResource AutoWin.ControlPadding}"></Setter>
+                        </Style>
+                        <Style TargetType="DataGridCell">
+                            <Setter Property="Padding" Value="{DynamicResource AutoWin.ControlPadding}"></Setter>
+                            <Style.Triggers>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource AutoWin.GridSelectedBackgroundBrush}"></Setter>
+                                    <Setter Property="Foreground" Value="{DynamicResource AutoWin.HeaderForegroundBrush}"></Setter>
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.Resources>
+                    <DataGrid.ContextMenu>
+                        <ContextMenu Name="cmenuItems" Opened="cmenuItems_Opened">
+                            <Separator >
+                                <Separator.Template>
+                                    <ControlTemplate>
+                                        <TextBlock VerticalAlignment="Center" FontWeight="Bold" >Items ContextMenu</TextBlock>
+                                    </ControlTemplate>
+                                </Separator.Template>
+                            </Separator>
+                            <MenuItem Header="Copy to results (Ctrl - C)" Name="cmiItemsCopy"></MenuItem>
+                            <MenuItem Header="Delete/Cut to results (Ctrl - X)" Name="cmiItemsCut"></MenuItem>
+                            <MenuItem Header="Crop selected items (Ctrl - R)" Name="cmiItemsCrop"></MenuItem>
+                            <MenuItem Header="Insert from results (Ctrl - V)" Name="cmiItemsInsert"></MenuItem>
+                            <MenuItem Header="Insert clone from results (Ctrl + SHIFT - V)" Name="cmiItemsInsertClone"></MenuItem>
+                            <MenuItem Header="Add new" Name="cmiItemsAddNew" Click="cmiItemsAddNew_Click"></MenuItem>
+                            <MenuItem Header="Convert to text query table" Name="cmiConvertTable" Click="cmiConvertTable_Click"></MenuItem>
+                            <MenuItem Header="Method Run / Batch Run" Name="cmiBatchRun" Click="cmiBatchRun_Click"></MenuItem>
+                            <MenuItem Header="List" Name="cmiList" Visibility="Collapsed" MenuItem.Click="cmiList_Click">
+                                <MenuItem Header="Selected items as list" Name="cmiListSelectedItemsAsList"/>
+                                <MenuItem Header="Selected items as nodes" Name="cmiListSelectedItemsAsNodes"></MenuItem>
+                                <MenuItem Header="Change list generic type" Name="cmiListChangeGenericType"/>
+                                <MenuItem Header="Sort the list according to current view" Name="cmiListSortAsViewed"></MenuItem>
+                            </MenuItem>
+                            <Separator></Separator>
+                            <MenuItem Header="Move up(Alt + UP)" Name="cmiItemsMoveUp"></MenuItem>
+                            <MenuItem Header="Move down(Alt + DOWN)" Name="cmiItemsMoveDown"></MenuItem>
+                            <MenuItem Header="Move top(Alt + Home)" Name="cmiItemsMoveHome"></MenuItem>
+                            <MenuItem Header="Move Bottom(Alt + End)" Name="cmiItemsMoveEnd"></MenuItem>
+                            <Separator></Separator>
+                            <MenuItem Header="Refresh" Name="miRefresh" Click="miRefresh_Click"></MenuItem>
+                            <MenuItem Header="Show Detail" Name="cmiShowDetail" Click="cmiShowDetail_Click"></MenuItem>
+                            <MenuItem Header="Copy selected as tsv" Command="Copy"></MenuItem>
+                            <Separator></Separator>
+                            
+                            
+
+                        </ContextMenu>
+                    </DataGrid.ContextMenu>
+                </DataGrid>
+            </Grid>
+            <local:TreeDisplayer MinWidth="400" HorizontalAlignment="Stretch" Grid.Column="2" x:Name="tdDetail" Visibility="Collapsed"></local:TreeDisplayer>
+            
+        </Grid>
+    </Grid>
+</local:ContentDisplayer>

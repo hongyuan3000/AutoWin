@@ -1,0 +1,57 @@
+<Window x:Class="AutoWin.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:AutoWin"
+        mc:Ignorable="d"
+        Title="AutoWin Demo" Height="420" Width="760">
+    <Grid Margin="16">
+        <Grid.Resources>
+            <Style TargetType="Button">
+                <Setter Property="MinWidth" Value="150"/>
+                <Setter Property="Margin" Value="0,0,8,8"/>
+                <Setter Property="Padding" Value="10,5"/>
+            </Style>
+            <Style TargetType="TextBlock">
+                <Setter Property="Margin" Value="0,0,0,8"/>
+            </Style>
+        </Grid.Resources>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0"
+                   FontSize="18"
+                   FontWeight="SemiBold"
+                   Text="AutoWin built-in demo"/>
+        <TextBlock Grid.Row="1"
+                   TextWrapping="Wrap"
+                   Text="Start with the dynamic display demos, then use the runtime tools when you want to inspect logs or scripts."/>
+
+        <StackPanel Grid.Row="2">
+            <Label Padding="0,8,0,4" Content="Dynamic Display Demo"/>
+            <WrapPanel>
+                <Button x:Name="bttnStartTreeDisplayer" Click="bttnStartTreeDisplayer_Click">Tree Demo</Button>
+                <Button x:Name="bttnStartListDisplayer" Click="bttnStartListDisplayer_Click">List Demo</Button>
+                <Button x:Name="bttnStartDictDisplayer" Click="bttnStartDictDisplayer_Click">Dictionary Demo</Button>
+            </WrapPanel>
+
+            <Label Padding="0,12,0,4" Content="Runtime Tools"/>
+            <WrapPanel>
+                <Button x:Name="bttnStartScriptEditor" Click="bttnStartScriptEditor_Click">Script Editor</Button>
+                <Button x:Name="bttnStartForeignScriptEditor" Click="bttnStartForeignScriptEditor_Click">Foreign Script Editor</Button>
+                <Button x:Name="bttnStartHostMethodShortcuts" Click="bttnStartHostMethodShortcuts_Click">Host Method Shortcuts</Button>
+                <Button x:Name="bttnStartLogWindow" Click="bttnStartLogWindow_Click">Log Viewer</Button>
+            </WrapPanel>
+        </StackPanel>
+
+        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="bttnOpenExperiments" Click="bttnOpenExperiments_Click">Experimenting Features</Button>
+        </StackPanel>
+    </Grid>
+</Window>
