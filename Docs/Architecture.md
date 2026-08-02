@@ -56,6 +56,14 @@ AutoWin owns the dynamic application model:
 
 AutoWin does not know how to click a Windows control or talk to Chromium. It provides the object, scripting, display, and invocation environment in which those capabilities become composable operations.
 
+`AutoWin.csproj` builds `AutoWin.dll` and has no application entry point. `AutoWin.Explorer` owns the former framework demonstration shell, while `AutoWin.WorkQueue.Sample` is the smallest application that consumes the library without WinAutomator.
+
+### AutoWin Explorer and Work Queue sample
+
+AutoWin Explorer is a developer-facing executable for the built-in tree, list, dictionary, ReflectionScript, extension-member, and runtime-tool demonstrations. It contains no core framework implementation.
+
+Work Queue is a compact standalone application with typed domain objects, an AutoWin root host, object-driven display metadata, typed result flow, a human decision, and one ReflectionScript extension method. Its only project dependency is AutoWin.
+
 ### WinAutomator
 
 WinAutomator owns automation-specific behavior:

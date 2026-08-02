@@ -30,14 +30,7 @@
                    Text="These tools are still useful, but they are not part of the main demo path yet."/>
 
         <StackPanel Grid.Row="2">
-            <Label Padding="0,0,0,4" Content="Automation Tools"/>
-            <WrapPanel>
-                <Button x:Name="bttnStartWinInfoMgr" Click="bttnStartWinInfoMgr_Click">Window Info Manager</Button>
-                <Button x:Name="bttnStartWinInput" Click="bttnStartWinInput_Click">Input Script Generator</Button>
-                <Button x:Name="bttnScreenFuncsGenerator" IsEnabled="False">Screen Funcs Generator</Button>
-            </WrapPanel>
-
-            <Label Padding="0,12,0,4" Content="Data Experiments"/>
+            <Label Padding="0,0,0,4" Content="Data Experiments"/>
             <WrapPanel>
                 <Button x:Name="bttnStartListDisplayerListOfList" Click="bttnStartListDisplayerListOfList_Click">List of List</Button>
                 <Button x:Name="bttnStartItemMapper" Click="bttnStartItemMapper_Click">Items Mapper</Button>

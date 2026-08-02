@@ -2,7 +2,7 @@
 
 AutoWin includes built-in demo classes under `AutoWin.Display.Support.Demos`.
 
-Open the main demo tree from `MainWindow` and inspect the `DynAttribute Demo` root.
+Run `AutoWin.Explorer` and open **Tree Demo**, then inspect the `DynAttribute Demo` root.
 
 ## Things To Try
 

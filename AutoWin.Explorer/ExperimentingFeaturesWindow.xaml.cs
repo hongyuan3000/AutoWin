@@ -19,16 +19,6 @@ public partial class ExperimentingFeaturesWindow : Window
     {
     }
 
-    private void bttnStartWinInfoMgr_Click(object sender, RoutedEventArgs e)
-    {
-        MessageBox.Show("Window Info Manager moved to the unfinished AutoWin.WinInput project.");
-    }
-
-    private void bttnStartWinInput_Click(object sender, RoutedEventArgs e)
-    {
-        MessageBox.Show("Input Script Generator moved to the unfinished AutoWin.WinInput project.");
-    }
-
     private void bttnStartItemMapper_Click(object sender, RoutedEventArgs e)
     {
         List<string> list1 = new() { "one", "two", "three", "101", "105" };

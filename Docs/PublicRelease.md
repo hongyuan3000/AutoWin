@@ -7,6 +7,8 @@ The author's development workspace contains unrelated experimental applications.
 The public source boundary is:
 
 - `AutoWin`
+- `AutoWin.Explorer`
+- `AutoWin.WorkQueue.Sample`
 - `WinAutomator`
 - `WinAutomator.Package`
 - public documentation under `Docs`
@@ -18,7 +20,7 @@ The public source boundary is:
 The following development-workspace projects are not part of the public release:
 
 - AutoWin.GuiQuery
-- AutoWin.RobotRace and its tests
+- AutoWin.RobotRace and its tests (unfinished and maintained separately)
 - AutoWin.RobotTrainingGame and its tests
 - AutoWin.WinInput
 - RsTrade
@@ -48,6 +50,8 @@ The default output is `artifacts\public-repository`, which is ignored by the dev
 
 ```powershell
 dotnet build artifacts\public-repository\AutoWin\AutoWin.csproj -c Release
+dotnet build artifacts\public-repository\AutoWin.Explorer\AutoWin.Explorer.csproj -c Release
+dotnet build artifacts\public-repository\AutoWin.WorkQueue.Sample\AutoWin.WorkQueue.Sample.csproj -c Release
 dotnet build artifacts\public-repository\WinAutomator\WinAutomator.csproj -c Release
 ```
 

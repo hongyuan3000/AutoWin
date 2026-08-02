@@ -57,7 +57,15 @@ function Copy-PublicTree {
     }
 }
 
-foreach ($directory in @(".github", "AutoWin", "WinAutomator", "WinAutomator.Package", "Docs", "scripts")) {
+foreach ($directory in @(
+    ".github",
+    "AutoWin",
+    "AutoWin.Explorer",
+    "AutoWin.WorkQueue.Sample",
+    "WinAutomator",
+    "WinAutomator.Package",
+    "Docs",
+    "scripts")) {
     Copy-PublicTree -RelativePath $directory
 }
 

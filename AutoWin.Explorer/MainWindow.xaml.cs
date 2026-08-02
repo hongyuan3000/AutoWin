@@ -22,9 +22,9 @@ public partial class MainWindow : Window
     private void bttnStartTreeDisplayer_Click(object sender, RoutedEventArgs e)
     {
         var win1 = new WinTreeDisplayer();
-        win1.treeMain.Nodes.AddRootHost(ObjectRootHostFactory.Create(new ObjectRootSpec(new DynAttributeDemoWorkspace(), "DynAttribute Demo")));
-        win1.treeMain.Nodes.AddRootHost(ObjectRootHostFactory.Create(ObjectRootSpec.ForStatic(typeof(DynAttributeDemoWorkspace), "DynAttribute Demo Type")));
-        win1.treeMain.Nodes.AddRootHost(CreateDynHostExtensionMemberDemoHost());
+        win1.MainDisplayer.Nodes.AddRootHost(ObjectRootHostFactory.Create(new ObjectRootSpec(new DynAttributeDemoWorkspace(), "DynAttribute Demo")));
+        win1.MainDisplayer.Nodes.AddRootHost(ObjectRootHostFactory.Create(ObjectRootSpec.ForStatic(typeof(DynAttributeDemoWorkspace), "DynAttribute Demo Type")));
+        win1.MainDisplayer.Nodes.AddRootHost(CreateDynHostExtensionMemberDemoHost());
         win1.Show();
     }
 
@@ -132,7 +132,7 @@ public partial class MainWindow : Window
             Owner = this,
             Title = title
         };
-        NodeDisplayer rootNode = treeWindow.treeMain.Nodes.AddRootHost(host);
+        NodeDisplayer rootNode = treeWindow.MainDisplayer.Nodes.AddRootHost(host);
         treeWindow.Show();
 
         var win1 = new WinReflectionScriptEditor(host)

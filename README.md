@@ -27,7 +27,9 @@ Watch the [three-minute WinAutomator demo](https://youtu.be/V0kLApxTGKQ). See th
 
 | Component | Purpose |
 |---|---|
-| `AutoWin` | WPF dynamic-object framework, `DynHost` graph, invocation services, result history, ReflectionScript runtime, editor, and object-driven UI. |
+| `AutoWin` | Reusable WPF class library (`AutoWin.dll`): `DynHost` graph, invocation services, result history, ReflectionScript runtime/editor, and object-driven UI. |
+| `AutoWin.Explorer` | Executable demonstration and inspection shell for the AutoWin library. |
+| `AutoWin.WorkQueue.Sample` | Small standalone application that references only AutoWin and demonstrates typed object-driven workflow. |
 | `WinAutomator` | Recording, Windows automation APIs, Automator registry, hotkeys, workflow runner, browser automation, and the Northstar demo. |
 | `WinAutomator.Package` | MSIX identity/deployment wrapper for WinAutomator. It is needed when using the built-in `Windows.Media.Ocr` engine. |
 
@@ -48,9 +50,13 @@ Build the normal applications from PowerShell:
 
 ```powershell
 dotnet build AutoWin\AutoWin.csproj
+dotnet run --project AutoWin.Explorer\AutoWin.Explorer.csproj
+dotnet run --project AutoWin.WorkQueue.Sample\AutoWin.WorkQueue.Sample.csproj
 dotnet build WinAutomator\WinAutomator.csproj
 dotnet run --project WinAutomator\WinAutomator.csproj
 ```
+
+`AutoWin` is a library and is not launched directly. Use AutoWin Explorer to inspect the framework demonstrations or Work Queue for the smallest standalone application example.
 
 The unpackaged executable supports the recorder, hotkeys, native window/input automation, clipboard, files, Chromium automation, and the complete Invoice Desk demo. For Windows built-in OCR, run the `WinAutomator.Package` project from Visual Studio so WinAutomator has package identity. See [MSIX and OCR](WinAutomator.Package/README.md).
 
@@ -66,6 +72,8 @@ The default global keys are `F8` for the holder and `F9` for the context-aware r
 
 ## Documentation
 
+- [AutoWin Manual](Docs/AutoWinManual.md)
+- [AutoWin Developer Guide](Docs/AutoWinDeveloperGuide.md)
 - [WinAutomator Manual](Docs/WinAutomatorManual.md)
 - [Architecture](Docs/Architecture.md)
 - [ReflectionScript Manual](AutoWin/ReflectionScript/ReflectionScriptManual.md)

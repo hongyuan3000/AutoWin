@@ -22,11 +22,23 @@ jobs:
       - name: Restore AutoWin
         run: dotnet restore AutoWin\AutoWin.csproj
 
+      - name: Restore AutoWin Explorer
+        run: dotnet restore AutoWin.Explorer\AutoWin.Explorer.csproj
+
+      - name: Restore AutoWin Work Queue sample
+        run: dotnet restore AutoWin.WorkQueue.Sample\AutoWin.WorkQueue.Sample.csproj
+
       - name: Restore WinAutomator
         run: dotnet restore WinAutomator\WinAutomator.csproj
 
       - name: Build AutoWin
         run: dotnet build AutoWin\AutoWin.csproj -c Release --no-restore --nologo
+
+      - name: Build AutoWin Explorer
+        run: dotnet build AutoWin.Explorer\AutoWin.Explorer.csproj -c Release --no-restore --nologo
+
+      - name: Build AutoWin Work Queue sample
+        run: dotnet build AutoWin.WorkQueue.Sample\AutoWin.WorkQueue.Sample.csproj -c Release --no-restore --nologo
 
       - name: Build WinAutomator
         run: dotnet build WinAutomator\WinAutomator.csproj -c Release --no-restore --nologo
