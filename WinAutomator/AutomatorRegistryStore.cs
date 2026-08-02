@@ -74,9 +74,17 @@ public static class AutomatorRegistryStore
             bool hadVariables = host.Attachments.TryGetValue(
                 AutomatorRegistry.ContextVariablesAttachmentKey,
                 out variables);
+            object? globalFunctions = null;
+            bool hadGlobalFunctions = host.Attachments.TryGetValue(
+                AutomatorRegistry.ContextGlobalFunctionsAttachmentKey,
+                out globalFunctions);
             if (hadVariables)
             {
                 host.Attachments.Remove(AutomatorRegistry.ContextVariablesAttachmentKey);
+            }
+            if (hadGlobalFunctions)
+            {
+                host.Attachments.Remove(AutomatorRegistry.ContextGlobalFunctionsAttachmentKey);
             }
 
             try
@@ -91,6 +99,10 @@ public static class AutomatorRegistryStore
                 if (hadVariables)
                 {
                     host.Attachments[AutomatorRegistry.ContextVariablesAttachmentKey] = variables!;
+                }
+                if (hadGlobalFunctions)
+                {
+                    host.Attachments[AutomatorRegistry.ContextGlobalFunctionsAttachmentKey] = globalFunctions!;
                 }
             }
         }

@@ -1,5 +1,6 @@
 namespace WinAutomator.UI;
 
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -10,6 +11,7 @@ using WinAutomator.Api;
 using WinAutomator.Input;
 using WinAutomator.Recording;
 using WinAutomator.Demo;
+using WinAutomator.Contracts;
 
 public partial class WinAutomatorExecutorWindow : Window
 {
@@ -34,6 +36,10 @@ public partial class WinAutomatorExecutorWindow : Window
         this.windowWorkspaces = WindowWorkspaceStore.Load();
         this.registry.AutoSaveEnabled = this.menuAutoSaveRegistry.IsChecked;
         RefreshAutomators();
+        if (App.ContractWorkspaceLoad is { HasCompiledLibrary: true } contractLoad)
+        {
+            this.txtStatus.Text = contractLoad.Message;
+        }
     }
 
     private Automator? SelectedAutomator =>
@@ -235,6 +241,74 @@ public partial class WinAutomatorExecutorWindow : Window
             "Settings",
             "WinAutomator Settings",
             SaveSettingsAndRefreshHotkeys);
+    }
+
+    private void OpenContractWorkspace_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            string workspace = ContractWorkspaceService.EnsureWorkspace(
+                AppSettings.Current.ContractWorkspacePath);
+            _ = Process.Start(new ProcessStartInfo(workspace) { UseShellExecute = true });
+            this.txtStatus.Text = "Contract workspace opened: " + workspace;
+        }
+        catch (Exception ex)
+        {
+            this.txtStatus.Text = "Could not open the contract workspace: " + ex.Message;
+        }
+    }
+
+    private void NewContract_Click(object sender, RoutedEventArgs e)
+    {
+        ContractBuilderWindow builder = new(AppSettings.Current.ContractWorkspacePath)
+        {
+            Owner = this
+        };
+        builder.Show();
+        this.txtStatus.Text = "Contract Builder opened.";
+    }
+
+    private void BuildContractLibrary_Click(object sender, RoutedEventArgs e)
+    {
+        Mouse.OverrideCursor = Cursors.Wait;
+        this.txtStatus.Text = "Building the shared contract library...";
+        try
+        {
+            ContractWorkspaceBuildResult result = ContractWorkspaceService.BuildAndLoad(
+                AppSettings.Current.ContractWorkspacePath);
+            this.txtStatus.Text = result.Message;
+            if (!result.Success && !string.IsNullOrWhiteSpace(result.BuildOutput))
+            {
+                _ = MessageBox.Show(
+                    this,
+                    result.BuildOutput,
+                    "Contract Library Build Output",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            this.txtStatus.Text = "Could not build the contract library: " + ex.Message;
+        }
+        finally
+        {
+            Mouse.OverrideCursor = null;
+        }
+    }
+
+    private void LoadContractLibrary_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            ContractWorkspaceLoadResult result = ContractWorkspaceService.LoadLastSuccessful(
+                AppSettings.Current.ContractWorkspacePath);
+            this.txtStatus.Text = result.Message;
+        }
+        catch (Exception ex)
+        {
+            this.txtStatus.Text = "Could not load the contract library: " + ex.Message;
+        }
     }
 
     private void WindowWorkspaces_Click(object sender, RoutedEventArgs e)

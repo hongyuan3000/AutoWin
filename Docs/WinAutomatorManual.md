@@ -93,6 +93,19 @@ An Automator may describe compatible windows by process name, class, exact title
 
 Context matching selects an Automator; each operation still controls its own explicit selectors and logic. Review broad partial or regular-expression matches carefully before using them in production.
 
+### Application-level orchestration
+
+ReflectionScript can begin without a selected Automator and then resolve the required object-model host:
+
+```text
+office = GetAutomator("Office")
+return office.DoSomething()
+```
+
+Programmatic callers use `WinAutomatorScriptRuntime.RunScript(script)`. It delegates to the host-optional `AW.RunScript` entry point and provides WinAutomator's typed `GetAutomator(name)` global function. The function is also attached to ordinary Automator script contexts, so the same syntax works inside an EM. It returns the Automator's `DynHost`; normal EM lookup, access policy, execution budget, diagnostics, and call-cycle protection continue to apply. The existing `automators.GetHost(name)` syntax remains supported.
+
+`AW.RunScript` is one-shot: variables created by the script belong to that execution context and are released afterward unless returned or stored elsewhere. Static calls such as `{System.Math}.Max(10, 20)` do not require an Automator. Internally, the runtime still creates an ephemeral host to anchor policy and diagnostics.
+
 ## 7. Create and edit Automators
 
 Switch the holder to edit mode to:
@@ -104,6 +117,30 @@ Switch the holder to edit mode to:
 - remove an Automator.
 
 Serialized Automators are stored under `%AppData%\WinAutomator`. Use the application commands rather than editing the serialized files by hand.
+
+### Shared contract workspace
+
+WinAutomator can compile one user-owned C# project into a contract DLL whose types are available to every Automator. In holder edit mode, use **Contract Library > New Contract...** for the guided Contract Builder, or **Open Contract Workspace** to edit the project directly. The default location is `%AppData%\WinAutomator\Contracts`; set `ContractWorkspacePath` in Settings to use another directory.
+
+The Contract Builder has three authoring paths:
+
+1. **Data Model (Simple)** creates a class with public properties and no extraction source.
+2. **Text Pattern (Regex)** accepts representative text and a .NET regular expression. You may enter named groups directly or select a sample value and let the builder create a named group. Test Pattern shows every match. Generated contracts work with both `RegexCapturedTextService.Transform` (first match) and `TransformAll` (typed list).
+3. **Table Rows** acquires a representative table, normalizes it, infers conservative property types, and lets you revise the column-to-property mapping. Text, clipboard, CSV/TSV, and connected Chromium DOM tables are supported. PDF-table reconstruction and OCR-table reconstruction are shown but disabled until those source adapters are implemented.
+
+For a web source, start or connect a managed Edge/Chrome session, select its tab, and enter a CSS selector for a native table or ARIA grid. The builder reads the DOM, not browser-rendered plain text. It handles header cells, common row/column spans, and warns when an ARIA row count suggests that a virtualized table has unloaded rows. The browser is only a sample source: the generated row class does not remember a tab or selector.
+
+At runtime, acquisition and mapping remain separate. A script calls `WinTable.ReadWeb(tab, selector)` or `WinTable.ReadText(text)` to obtain an `ExtractedTable`, then calls `TableContractService.TransformAll("InvoiceRow", table)` to return an actual `List<InvoiceRow>`. This separation lets the same contract map a DOM table, copied text, and future PDF/OCR adapters. Each normalized cell retains source evidence; table contracts can declare required columns and fail on a specific row rather than silently shifting data.
+
+Choose **Preview Code** to inspect the generated C#, then **Generate Source** to create `Models\ClassName.cs`. Existing files are never overwritten. **Build and Load** compiles the shared DLL. Use **Open Workspace** whenever advanced fields, properties, methods, validation, or external libraries are needed.
+
+The initial workspace contains editable `PhoneNumberText` and `EmailText` examples. Both implement `IRegexCapturedText<T>`, which lets `RegexCapturedTextService` match source text and return a typed workflow object. The files are ordinary C# and may be edited in an external IDE. User code in this project runs with the same Windows permissions as WinAutomator.
+
+Use **Build and Load Contract Library** to compile `WinAutomator.UserContracts.dll`. A successful build made by an external IDE under the workspace's `bin` directory can also be adopted with **Load Latest Contract Build** or on the next WinAutomator startup. The last successful content-hashed build remains available if a later build fails. WinAutomator loads the recorded successful DLL before deserializing Automators so ReflectionScript parameter and return types can resolve. The first build can load immediately; replacing a contract assembly that is already active requires restarting WinAutomator.
+
+After loading, ReflectionScript type completion includes both the unique short name, such as `{PhoneNumberText}`, and the fully qualified name `{WinAutomator.UserContracts.PhoneNumberText}`. An editor window opened before the DLL was loaded should be closed and reopened when editing EM metadata; script-body completion queries the live type catalog.
+
+A compatible result still affects method selection only within the currently running Automator. The global contract DLL shares type identity across Automators but does not enable registry-wide continuation search.
 
 ## 8. Record an operation
 

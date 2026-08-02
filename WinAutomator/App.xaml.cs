@@ -4,12 +4,15 @@ using WinAutomator.Api;
 using System.Diagnostics;
 using System.IO;
 using WinAutomator.Demo;
+using WinAutomator.Contracts;
 
 namespace WinAutomator;
 
 public partial class App : System.Windows.Application
 {
     public static AutomatorRegistry? Automators { get; private set; }
+
+    public static ContractWorkspaceLoadResult? ContractWorkspaceLoad { get; private set; }
 
     protected override void OnStartup(System.Windows.StartupEventArgs e)
     {
@@ -21,6 +24,8 @@ public partial class App : System.Windows.Application
         }
 
         AppSettings.Load();
+        ContractWorkspaceLoad = ContractWorkspaceService.LoadLastSuccessful(
+            AppSettings.Current.ContractWorkspacePath);
         Automators = AutomatorRegistryStore.Load();
         InvoiceDemoInstallResult demoInstall = InvoiceDemoAutomatorInstaller.EnsureInstalled(Automators);
         if (demoInstall.Changed)

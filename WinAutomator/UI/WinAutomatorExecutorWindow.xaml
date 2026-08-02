@@ -26,6 +26,21 @@
             <MenuItem x:Name="menuSelectedAutomator" Header="Automator" Click="SelectedAutomator_Click"/>
             <MenuItem x:Name="menuSelectedAutomatorEms" Header="Automator EMs" Click="SelectedAutomatorEms_Click"/>
             <MenuItem Header="Settings" Click="Settings_Click"/>
+            <MenuItem Header="Contract Library">
+                <MenuItem Header="New Contract..."
+                          Click="NewContract_Click"
+                          ToolTip="Create a simple, regex-extracted, or table-row contract from representative data."/>
+                <Separator/>
+                <MenuItem Header="Open Contract Workspace"
+                          Click="OpenContractWorkspace_Click"
+                          ToolTip="Open the shared C# project used to define workflow contract types."/>
+                <MenuItem Header="Build and Load Contract Library"
+                          Click="BuildContractLibrary_Click"
+                          ToolTip="Compile the shared contract project. A restart is required after replacing an already loaded build."/>
+                <MenuItem Header="Load Latest Contract Build"
+                          Click="LoadContractLibrary_Click"
+                          ToolTip="Load the latest successful WinAutomator or external-IDE build. A restart is required when another build is already active."/>
+            </MenuItem>
             <MenuItem Header="Window Workspaces" Click="WindowWorkspaces_Click"/>
             <MenuItem Header="Win Info Tracker" Click="WinInfoTracker_Click"/>
             <MenuItem Header="DOM Analyzer" Click="DomAnalyzer_Click"/>

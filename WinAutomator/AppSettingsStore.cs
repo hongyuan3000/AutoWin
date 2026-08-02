@@ -90,6 +90,7 @@ public static class AppSettingsStore
         settings.ContextAutomatorsHotkey = string.IsNullOrWhiteSpace(settings.ContextAutomatorsHotkey)
             ? "F9"
             : settings.ContextAutomatorsHotkey.Trim();
+        settings.ContractWorkspacePath = NormalizeOptionalValue(settings.ContractWorkspacePath);
     }
 
     private static string NormalizeValue(string? value, string fallback)

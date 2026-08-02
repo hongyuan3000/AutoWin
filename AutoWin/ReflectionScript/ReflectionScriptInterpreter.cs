@@ -1566,7 +1566,64 @@ public sealed class ReflectionScriptInterpreter : IReflectionScriptExecutor
                 : ResolveError(result.ErrorMessage);
         }
 
+        if (TryParseCall(root, out functionName, out argsText)
+            && context.GlobalFunctions.TryGetValue(functionName, out ReflectionScriptGlobalFunction globalFunction))
+        {
+            ReflectionScriptResult result = InvokeGlobalFunction(context, globalFunction, argsText);
+            return result.Success
+                ? ReflectionScriptResolveResult.FromValue(ReflectionScriptResolveKind.Literal, result.ReturnValue)
+                : ResolveError(result);
+        }
+
         return this.resolver.ResolveSymbol(context, root);
+    }
+
+    private ReflectionScriptResult InvokeGlobalFunction(
+        ReflectionScriptContext context,
+        ReflectionScriptGlobalFunction function,
+        string argsText)
+    {
+        ReflectionScriptResult argsResult = EvaluateArguments(context, argsText, out object[] args);
+        if (!argsResult.Success)
+        {
+            return argsResult;
+        }
+
+        if (args.Length != function.Parameters.Count)
+        {
+            return ReflectionScriptResult.FunctionArgumentError(
+                function.Name,
+                "Global function " + function.Name + " expects " + function.Parameters.Count
+                    + " argument(s), but got " + args.Length + ".");
+        }
+
+        object[] convertedArgs = new object[args.Length];
+        for (int i = 0; i < args.Length; i++)
+        {
+            ReflectionScriptGlobalFunctionParameter parameter = function.Parameters[i];
+            if (!TryCastValue(args[i], parameter.Type, out convertedArgs[i], out string errorMessage))
+            {
+                return ReflectionScriptResult.FunctionArgumentError(
+                    function.Name,
+                    "Cannot bind argument " + (i + 1) + " ('" + parameter.Name + "') for global function "
+                        + function.Name + ": " + errorMessage);
+            }
+        }
+
+        try
+        {
+            return ReflectionScriptResult.FromValue(function.Invoke(convertedArgs));
+        }
+        catch (ActionTerminationException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            return ReflectionScriptResult.InvocationError(
+                function.Name,
+                "Global function " + function.Name + " failed: " + GetInnermostMessage(ex));
+        }
     }
 
     private ReflectionScriptResult InvokeSleep(ReflectionScriptContext context, string argsText)
@@ -1757,6 +1814,11 @@ public sealed class ReflectionScriptInterpreter : IReflectionScriptExecutor
                 }
 
                 functionContext.Variables[variable.Key] = variable.Value;
+            }
+
+            foreach (KeyValuePair<string, ReflectionScriptGlobalFunction> functionEntry in context.GlobalFunctions)
+            {
+                functionContext.GlobalFunctions[functionEntry.Key] = functionEntry.Value;
             }
 
             functionContext.Variables[LocalFunctionScopeVariableKey] = scope;
@@ -4795,6 +4857,18 @@ public sealed class ReflectionScriptInterpreter : IReflectionScriptExecutor
             ErrorKind = classification.Kind,
             ErrorCode = classification.Code,
             ErrorMember = classification.MemberName
+        };
+    }
+
+    private static ReflectionScriptResolveResult ResolveError(ReflectionScriptResult result)
+    {
+        return new ReflectionScriptResolveResult
+        {
+            Kind = ReflectionScriptResolveKind.Missing,
+            ErrorMessage = result?.ErrorMessage,
+            ErrorKind = result?.ErrorKind,
+            ErrorCode = result?.ErrorCode,
+            ErrorMember = result?.ErrorMember
         };
     }
 

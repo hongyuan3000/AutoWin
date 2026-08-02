@@ -37,10 +37,8 @@ public partial class WinReflectionScriptMemberMetadataEditor : Window
         hints.Add("List<string>");
         hints.Add("List<int>");
         hints.Add("Dictionary<string, object>");
-        hints.AddRange(RuntimeAssemblyCatalog.GetLoadableTypes()
-            .Where(type => type.IsVisible && !type.ContainsGenericParameters)
-            .Select(type => type.FullName ?? type.Name)
-            .Where(name => !string.IsNullOrWhiteSpace(name)));
+        hints.AddRange(ReflectionScriptTypeCatalog.GetLoadableTypeNames()
+            .Select(item => item.Name));
         return hints
             .Distinct(StringComparer.Ordinal)
             .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)

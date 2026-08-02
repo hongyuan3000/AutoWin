@@ -140,6 +140,21 @@ Captured data remains separate from publication. `RecordedAutomationValidator` c
 
 ## Invocation and typed continuation
 
+The shared contract layer keeps acquisition separate from meaning. Source adapters normalize browser DOM tables or delimited text into `ExtractedTable`; a user-owned `ITableExtractedRow<T>` maps each normalized row to a durable workflow object. Regex contracts use the parallel `IRegexCapturedText<T>` path and can map either the first match or all matches.
+
+```mermaid
+flowchart LR
+    Browser["Chromium DOM table"] --> Normalize["ExtractedTable + cell evidence"]
+    Text["Clipboard / CSV / TSV"] --> Normalize
+    Future["Future PDF / OCR adapters"] -.-> Normalize
+    Normalize --> Mapping["User ITableExtractedRow&lt;T&gt; contract"]
+    Mapping --> Results["List&lt;T&gt; workflow results"]
+    Regex["Text + named regex groups"] --> RegexContract["User IRegexCapturedText&lt;T&gt; contract"]
+    RegexContract --> Results
+```
+
+Generated contracts are ordinary editable C# in a global user workspace. They never retain a browser tab, CSS selector, file, or clipboard dependency. ReflectionScript or an EM performs source acquisition explicitly, which permits one contract to be reused across sources and keeps automation decisions visible.
+
 The normal method path is:
 
 1. Resolve the selected host and method.

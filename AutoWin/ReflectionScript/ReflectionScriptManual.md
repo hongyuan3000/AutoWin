@@ -115,6 +115,15 @@ Built-in roots:
 
 If no host is supplied, the runtime creates a `DynHost` around a plain object.
 
+Application code can run a one-shot host-optional script through `AW.RunScript(script)`. The returned `ReflectionScriptResult` preserves the normal success value or structured error. For example:
+
+```csharp
+ReflectionScriptResult result = AW.RunScript(
+    "return {System.Math}.Max(10, 20)");
+```
+
+The caller may supply variables, typed `ReflectionScriptGlobalFunction` instances, an access policy, and an execution budget. Supplied global functions live only in that execution context and remain available inside local script functions. Their names, parameter types, descriptions, and return types feed editor completion, signature help, and pre-run variable inference when the same context is used by an editor. The runtime still creates an internal ephemeral host because policy, diagnostics, roots, and helper behavior are host-anchored; the API is host-optional rather than internally host-free.
+
 Scripts may also see variables created by:
 
 - assignment statements
@@ -122,6 +131,7 @@ Scripts may also see variables created by:
 - local function parameters
 - editor-only test assignments
 - `foreach` loop variables
+- context-scoped typed global functions supplied by the embedding application
 
 Example:
 

@@ -30,6 +30,14 @@ public sealed class ReflectionScriptContext
 
     public Dictionary<string, object> Variables { get; } = new(StringComparer.Ordinal);
 
+    public Dictionary<string, ReflectionScriptGlobalFunction> GlobalFunctions { get; } = new(StringComparer.Ordinal);
+
+    public void AddGlobalFunction(ReflectionScriptGlobalFunction function)
+    {
+        ArgumentNullException.ThrowIfNull(function);
+        this.GlobalFunctions[function.Name] = function;
+    }
+
     public List<ReflectionScriptIssue> Issues { get; } = new();
 
     public List<string> PrintOutput { get; } = new();

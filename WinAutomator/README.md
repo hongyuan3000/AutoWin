@@ -12,6 +12,16 @@ All names, messages, documents, and amounts are synthetic. Demo data is stored u
 
 See [`../Docs/InvoiceDeskDemo.md`](../Docs/InvoiceDeskDemo.md) for the walkthrough and recording/AI-authoring demonstration.
 
+## Shared contract library
+
+Holder edit mode includes a **Contract Library** menu. **New Contract...** opens a guided builder for three contract shapes: a source-independent data model, one-or-many regex matches, or one typed object per normalized table row. **Open Contract Workspace** creates an ordinary C# project under `%AppData%\WinAutomator\Contracts` by default, and **Build and Load Contract Library** compiles it into one `WinAutomator.UserContracts.dll` shared by all Automators. A custom workspace path can be selected through `ContractWorkspacePath` in Settings.
+
+The table builder currently reads pasted/delimited text and native or ARIA tables from a connected Chromium tab through the DOM. It previews the normalized rows, preserves cell evidence, infers conservative basic types, and generates an `ITableExtractedRow<T>` implementation. Runtime scripts acquire an `ExtractedTable` through `WinTable` and map it with `TableContractService.TransformAll`, so a contract describes data rather than embedding a browser/tab dependency. PDF and OCR table reconstruction remain future source adapters and are disabled in the builder.
+
+The starter project defines `PhoneNumberText` and `EmailText` implementations of `IRegexCapturedText<T>`. They demonstrate how captured text becomes a typed result that can make a compatible EM invokable. `RegexCapturedTextService.TransformAll` returns a typed list when one input contains repeated records. Users may add ordinary C# classes, fields, properties, constructors, and methods in an external IDE. Contract code is full-trust user code and runs with WinAutomator's permissions.
+
+Successful builds are stored by content hash. WinAutomator can adopt the newest normal external-IDE build from the workspace's `bin` directory on startup or through **Load Latest Contract Build**. It loads the last successful build before the Automator registry; rebuilding an assembly that is already loaded takes effect after restart. Loaded types appear in ReflectionScript hints by unique short and fully qualified names. Contract types are globally available, while typed-result continuation remains scoped to the currently running Automator.
+
 ## Planned areas
 
 - `Api`: public script-friendly automation classes.
@@ -28,9 +38,11 @@ See [`../Docs/InvoiceDeskDemo.md`](../Docs/InvoiceDeskDemo.md) for the walkthrou
 Cross-Automator ReflectionScript calls use the attached registry:
 
 ```text
-acrobat = automators.GetHost("Acrobat")
+acrobat = GetAutomator("Acrobat")
 return acrobat.OpenFiles(files)
 ```
+
+The earlier `automators.GetHost("Acrobat")` form remains supported. WinAutomator attaches the typed `GetAutomator(name)` global function to every Automator context. Application-level one-shot orchestration can start without selecting a host by calling `WinAutomatorScriptRuntime.RunScript(script)`; it uses `AW.RunScript` internally and provides the same function. `GetAutomator` returns the selected Automator's `DynHost`, so its EMs remain normal object-model operations and use the existing access-policy and invocation-cycle guards.
 
 The invocation guard rejects repeated host/member cycles and excessive call depth.
 

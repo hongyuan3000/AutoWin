@@ -3,12 +3,15 @@ namespace WinAutomator;
 using AutoWin.DynType;
 using AutoWin.ReflectionScript;
 using WinAutomator.Recording;
+using WinAutomator.Scripting;
 
 [DisplayTypeDyn]
 public sealed class AutomatorRegistry
 {
     public const string ContextVariablesAttachmentKey =
         ReflectionScriptExecutionRequestFactory.ContextVariablesAttachmentKey;
+    public const string ContextGlobalFunctionsAttachmentKey =
+        ReflectionScriptExecutionRequestFactory.ContextGlobalFunctionsAttachmentKey;
 
     private readonly List<Automator> automators = [];
 
@@ -55,6 +58,7 @@ public sealed class AutomatorRegistry
         }
 
         automator.Host.Attachments.Remove(ContextVariablesAttachmentKey);
+        automator.Host.Attachments.Remove(ContextGlobalFunctionsAttachmentKey);
         return true;
     }
 
@@ -114,6 +118,7 @@ public sealed class AutomatorRegistry
         foreach (Automator oldAutomator in this.automators)
         {
             oldAutomator.Host.Attachments.Remove(ContextVariablesAttachmentKey);
+            oldAutomator.Host.Attachments.Remove(ContextGlobalFunctionsAttachmentKey);
         }
 
         List<Automator> replacements = source.automators.ToList();
@@ -200,6 +205,8 @@ public sealed class AutomatorRegistry
             ["automators"] = this
         };
         automator.Host.Attachments[ContextVariablesAttachmentKey] = variables;
+        automator.Host.Attachments[ContextGlobalFunctionsAttachmentKey] =
+            WinAutomatorScriptRuntime.CreateGlobalFunctions(this);
     }
 
     private Automator? SelectAutomatorForRemoval()

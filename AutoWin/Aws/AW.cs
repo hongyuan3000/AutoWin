@@ -1,5 +1,6 @@
 using AutoWin.Display;
 using AutoWin.DynType;
+using AutoWin.ReflectionScript;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -21,6 +22,38 @@ public class AW
     public static SortedList<string, object> SharedVars { get; } = new();
 
     public static SortedList<string, object> PersistedVars { get; } = new();
+
+    public static ReflectionScriptResult RunScript(
+        string script,
+        IReadOnlyDictionary<string, object> variables = null,
+        IEnumerable<ReflectionScriptGlobalFunction> globalFunctions = null,
+        ReflectionScriptAccessPolicy accessPolicy = null,
+        ReflectionScriptExecutionBudget executionBudget = null)
+    {
+        ReflectionScriptExecutionRequest request = ReflectionScriptExecutionRequestFactory.Create(
+            host: null,
+            source: script,
+            memberName: "AW.RunScript",
+            executionBudget: executionBudget,
+            accessPolicy: accessPolicy);
+        foreach (KeyValuePair<string, object> variable in variables ?? new Dictionary<string, object>())
+        {
+            if (!string.IsNullOrWhiteSpace(variable.Key))
+            {
+                request.Context.Variables[variable.Key] = variable.Value;
+            }
+        }
+
+        foreach (ReflectionScriptGlobalFunction function in globalFunctions ?? [])
+        {
+            if (function is not null)
+            {
+                request.Context.AddGlobalFunction(function);
+            }
+        }
+
+        return ReflectionScriptRuntime.Execute(request);
+    }
 
     /// <summary>
     /// return null if canceled

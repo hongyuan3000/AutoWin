@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using AutoWin.DynType;
 
 namespace AutoWin.ReflectionScript;
@@ -13,6 +14,7 @@ public enum ReflectionScriptExecutionProfile
 public static class ReflectionScriptExecutionRequestFactory
 {
     public const string ContextVariablesAttachmentKey = "ReflectionScript.ContextVariables";
+    public const string ContextGlobalFunctionsAttachmentKey = "ReflectionScript.ContextGlobalFunctions";
 
     public static ReflectionScriptExecutionRequest Create(
         DynHost host,
@@ -33,6 +35,7 @@ public static class ReflectionScriptExecutionRequestFactory
 
         context ??= new ReflectionScriptContext(host, accessPolicy);
         AddAttachedContextVariables(host, context);
+        AddAttachedContextGlobalFunctions(host, context);
         bool isForeign = ReflectionScriptAccessPolicy.IsForeignHost(host);
 
         return new ReflectionScriptExecutionRequest
@@ -153,6 +156,23 @@ public static class ReflectionScriptExecutionRequestFactory
                 && !context.Variables.ContainsKey(variable.Key))
             {
                 context.Variables[variable.Key] = variable.Value;
+            }
+        }
+    }
+
+    private static void AddAttachedContextGlobalFunctions(DynHost host, ReflectionScriptContext context)
+    {
+        if (!host.Attachments.TryGetValue(ContextGlobalFunctionsAttachmentKey, out object attached)
+            || attached is not IEnumerable<ReflectionScriptGlobalFunction> functions)
+        {
+            return;
+        }
+
+        foreach (ReflectionScriptGlobalFunction function in functions.Where(function => function is not null))
+        {
+            if (!context.GlobalFunctions.ContainsKey(function.Name))
+            {
+                context.GlobalFunctions[function.Name] = function;
             }
         }
     }

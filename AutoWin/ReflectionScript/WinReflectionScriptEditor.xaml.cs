@@ -3608,6 +3608,7 @@ public partial class WinReflectionScriptEditor : Window
         if (string.IsNullOrWhiteSpace(request.MemberTarget))
         {
             if (TryBuildBuiltInSignatureText(request, out text)
+                || TryBuildGlobalFunctionSignatureText(request, out text)
                 || TryBuildLocalFunctionSignatureText(request, out text))
             {
                 return true;
@@ -3646,6 +3647,25 @@ public partial class WinReflectionScriptEditor : Window
             _ => null
         };
         return text is not null;
+    }
+
+    private bool TryBuildGlobalFunctionSignatureText(ReflectionScriptSignatureRequest request, out string text)
+    {
+        if (!this.Context.GlobalFunctions.TryGetValue(request.MemberName, out ReflectionScriptGlobalFunction function)
+            || !IsCallableAtArgument(function.Parameters.Count, request.ActiveArgumentIndex))
+        {
+            text = null;
+            return false;
+        }
+
+        text = function.Name + "(" + string.Join(", ", function.Parameters.Select((parameter, index) =>
+                FormatActiveParameter(
+                    parameter.Name + " : " + FormatHintTypeName(parameter.Type),
+                    index == request.ActiveArgumentIndex))) + ") : " + FormatHintTypeName(function.ReturnType)
+            + FormatActiveArgumentSuffix(request.ActiveArgumentIndex, function.Parameters.Count)
+            + Environment.NewLine
+            + "Matching overloads: 1 of 1 for argument " + (request.ActiveArgumentIndex + 1);
+        return true;
     }
 
     private bool TryBuildLocalFunctionSignatureText(ReflectionScriptSignatureRequest request, out string text)
@@ -6084,6 +6104,11 @@ public partial class WinReflectionScriptEditor : Window
                 yield return hint;
             }
 
+            foreach (ReflectionScriptHint hint in GetGlobalFunctionHints())
+            {
+                yield return hint;
+            }
+
             foreach (ReflectionScriptHint hint in GetLocalFunctionHints())
             {
                 yield return hint;
@@ -6213,6 +6238,26 @@ public partial class WinReflectionScriptEditor : Window
         }
     }
 
+    private IEnumerable<ReflectionScriptHint> GetGlobalFunctionHints()
+    {
+        foreach (ReflectionScriptGlobalFunction function in this.Context.GlobalFunctions.Values
+            .OrderBy(function => function.Name, StringComparer.OrdinalIgnoreCase))
+        {
+            string parameterText = string.Join(", ", function.Parameters.Select(parameter =>
+                parameter.Name + " : " + FormatHintTypeName(parameter.Type)));
+            string signature = function.Name + "(" + parameterText + ") : " + FormatHintTypeName(function.ReturnType);
+            string description = string.IsNullOrWhiteSpace(function.Description)
+                ? "global function"
+                : "global function — " + function.Description;
+            yield return new ReflectionScriptHint(
+                function.Name + CreateArgumentSlots(function.Parameters.Count),
+                description,
+                signature,
+                GetMethodCaretOffset(function.Name, function.Parameters.Count),
+                matchText: function.Name + "()");
+        }
+    }
+
     private IEnumerable<ReflectionScriptHint> GetDynHostHelperHints(DynHost host)
     {
         host ??= this.Host;
@@ -6331,14 +6376,14 @@ public partial class WinReflectionScriptEditor : Window
             isDisabled: !dictionaryAccess.IsAllowed,
             disabledMarker: "class");
 
-        foreach (Type type in RuntimeAssemblyCatalog.GetLoadableTypes()
-            .Where(type => type.IsVisible && !type.ContainsGenericParameters)
-            .OrderBy(type => type.FullName ?? type.Name, StringComparer.OrdinalIgnoreCase))
+        foreach ((string name, Type type) in ReflectionScriptTypeCatalog.GetLoadableTypeNames())
         {
             ReflectionScriptTypeAccessResult access = GetCachedClrTypeAccess(type);
             yield return new ReflectionScriptHint(
-                "{" + (type.FullName ?? type.Name) + "}",
-                "type " + type.Name,
+                "{" + name + "}",
+                string.Equals(name, type.Name, StringComparison.Ordinal)
+                    ? "type " + (type.FullName ?? type.Name)
+                    : "type " + type.Name,
                 isDisabled: !access.IsAllowed,
                 disabledMarker: "class");
         }
@@ -7675,6 +7720,11 @@ public partial class WinReflectionScriptEditor : Window
             return true;
         }
 
+        if (TryInferConstructorExpressionType(expression, out type))
+        {
+            return true;
+        }
+
         if (TryInferArrayLiteralExpressionType(expression, inferenceContext, out type))
         {
             return true;
@@ -7685,6 +7735,11 @@ public partial class WinReflectionScriptEditor : Window
             inferenceContext,
             TryInferExpressionType,
             out type))
+        {
+            return true;
+        }
+
+        if (TryInferGlobalFunctionCallType(expression, out type))
         {
             return true;
         }
@@ -7844,6 +7899,34 @@ public partial class WinReflectionScriptEditor : Window
         return type is not null;
     }
 
+    private bool TryInferGlobalFunctionCallType(string expression, out Type type)
+    {
+        type = null;
+        expression = expression?.Trim();
+        if (string.IsNullOrWhiteSpace(expression) || !expression.EndsWith(')'))
+        {
+            return false;
+        }
+
+        int argsStart = expression.IndexOf('(');
+        if (argsStart <= 0
+            || FindMatchingCompletionToken(expression, argsStart, '(', ')') != expression.Length - 1)
+        {
+            return false;
+        }
+
+        string functionName = expression[..argsStart].Trim();
+        if (!this.Context.GlobalFunctions.TryGetValue(functionName, out ReflectionScriptGlobalFunction function)
+            || CountCompletionArguments(expression[(argsStart + 1)..^1]) != function.Parameters.Count
+            || function.ReturnType == typeof(void))
+        {
+            return false;
+        }
+
+        type = function.ReturnType;
+        return true;
+    }
+
     private bool TryInferArrayLiteralExpressionType(string expression, ReflectionScriptEditorExpressionTypeContext inferenceContext, out Type type)
     {
         type = null;
@@ -7980,6 +8063,98 @@ public partial class WinReflectionScriptEditor : Window
         }
 
         return TryResolveTypeLiteral(args[0], out type);
+    }
+
+    private static bool TryInferConstructorExpressionType(string expression, out Type type)
+    {
+        type = null;
+        expression = expression?.Trim();
+        if (string.IsNullOrWhiteSpace(expression)
+            || !expression.StartsWith("new ", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        int typeStart = "new ".Length;
+        while (typeStart < expression.Length && char.IsWhiteSpace(expression[typeStart]))
+        {
+            typeStart++;
+        }
+
+        if (typeStart >= expression.Length || expression[typeStart] != '{')
+        {
+            return false;
+        }
+
+        int typeEnd = FindMatchingCompletionToken(expression, typeStart, '{', '}');
+        if (typeEnd < 0
+            || !TryResolveTypeLiteral(expression[typeStart..(typeEnd + 1)], out type))
+        {
+            type = null;
+            return false;
+        }
+
+        int argsStart = typeEnd + 1;
+        while (argsStart < expression.Length && char.IsWhiteSpace(expression[argsStart]))
+        {
+            argsStart++;
+        }
+
+        if (argsStart >= expression.Length || expression[argsStart] != '(')
+        {
+            type = null;
+            return false;
+        }
+
+        int argsEnd = FindMatchingCompletionToken(expression, argsStart, '(', ')');
+        if (argsEnd < 0 || !string.IsNullOrWhiteSpace(expression[(argsEnd + 1)..]))
+        {
+            type = null;
+            return false;
+        }
+
+        return true;
+    }
+
+    private static int FindMatchingCompletionToken(string text, int openIndex, char openToken, char closeToken)
+    {
+        bool inString = false;
+        int level = 0;
+        for (int i = openIndex; i < text.Length; i++)
+        {
+            char c = text[i];
+            if (c == '"')
+            {
+                if (inString && i + 1 < text.Length && text[i + 1] == '"')
+                {
+                    i++;
+                    continue;
+                }
+
+                inString = !inString;
+                continue;
+            }
+
+            if (inString)
+            {
+                continue;
+            }
+
+            if (c == openToken)
+            {
+                level++;
+            }
+            else if (c == closeToken)
+            {
+                level--;
+                if (level == 0)
+                {
+                    return i;
+                }
+            }
+        }
+
+        return -1;
     }
 
     private static bool TryInferLiteralType(string expression, out Type type)

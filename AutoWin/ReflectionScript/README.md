@@ -21,6 +21,8 @@ ReflectionScript is context-aware and centered on `DynHost`.
 - `root` means `host.RootHost`.
 - If no host is supplied, the runtime creates a `DynHost` around a plain object.
 - Scripts run in a `ReflectionScriptContext`, not in static global interpreter state.
+- `AW.RunScript(script)` is the one-shot host-optional facade; it may receive context variables and typed global functions.
+- Embedding applications may provide `ReflectionScriptGlobalFunction` instances per context without adding application dependencies to AutoWin.
 
 The runtime should prefer AutoWin dynamic behavior over raw CLR reflection:
 

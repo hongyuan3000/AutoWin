@@ -1,0 +1,203 @@
+<Window x:Class="WinAutomator.UI.ContractBuilderWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="WinAutomator Contract Builder"
+        Width="1180"
+        Height="820"
+        MinWidth="900"
+        MinHeight="650">
+    <DockPanel Margin="10">
+        <StatusBar DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <TextBlock x:Name="txtStatus" Text="Choose a contract type." TextWrapping="Wrap"/>
+        </StatusBar>
+
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+            <Button Content="Preview Code" Click="PreviewCode_Click" Padding="12,5" Margin="0,0,6,0"/>
+            <Button Content="Generate Source" Click="GenerateSource_Click" Padding="12,5" Margin="0,0,6,0"/>
+            <Button Content="Build and Load" Click="BuildAndLoad_Click" Padding="12,5" Margin="0,0,6,0"/>
+            <Button Content="Open Workspace" Click="OpenWorkspace_Click" Padding="12,5" Margin="0,0,6,0"/>
+            <Button Content="Close" Click="Close_Click" Padding="12,5"/>
+        </StackPanel>
+
+        <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}" BorderThickness="0,0,0,1" Padding="0,0,0,8" Margin="0,0,0,8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="220"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="280"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Class name" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                <TextBox x:Name="txtClassName" Grid.Column="1" Text="NewContract" Padding="5"/>
+                <TextBlock Grid.Column="2" Text="Namespace" VerticalAlignment="Center" Margin="14,0,7,0"/>
+                <TextBox x:Name="txtNamespace" Grid.Column="3" Text="WinAutomator.UserContracts" Padding="5"/>
+                <TextBlock Grid.Column="4" Text="Generated files are editable C# and are never overwritten silently."
+                           VerticalAlignment="Center" Margin="16,0,0,0"
+                           Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"/>
+            </Grid>
+        </Border>
+
+        <TabControl x:Name="tabsKind" SelectionChanged="ContractKind_SelectionChanged">
+            <TabItem Header="1. Data Model (Simple)">
+                <Grid Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="Define a reusable class manually. No extraction source is required."
+                               FontSize="15" Margin="0,0,0,8"/>
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="3*"/>
+                            <ColumnDefinition Width="2*"/>
+                        </Grid.ColumnDefinitions>
+                        <DockPanel Margin="0,0,8,0">
+                            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,7,0,0">
+                                <Button Content="Add Property" Click="AddProperty_Click" Padding="9,4" Margin="0,0,6,0"/>
+                                <Button Content="Remove Selected" Click="RemoveProperty_Click" Padding="9,4"/>
+                            </StackPanel>
+                            <DataGrid x:Name="gridSimpleProperties" AutoGenerateColumns="False" CanUserAddRows="False">
+                                <DataGrid.Columns>
+                                    <DataGridCheckBoxColumn Header="Include" Binding="{Binding Include}" Width="65"/>
+                                    <DataGridTextColumn Header="Property" Binding="{Binding PropertyName}" Width="*"/>
+                                    <DataGridTextColumn Header="Type" Binding="{Binding TypeName}" Width="110"/>
+                                    <DataGridCheckBoxColumn Header="Nullable" Binding="{Binding Nullable}" Width="70"/>
+                                    <DataGridCheckBoxColumn Header="Required" Binding="{Binding Required}" Width="70"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                        <TextBox x:Name="txtSimpleHelp" Grid.Column="1" IsReadOnly="True" TextWrapping="Wrap" Padding="10"
+                                 Text="Supported generated types: string, int, decimal, double, bool, DateTime, and Guid.&#x0a;&#x0a;The class contains public properties and no source-specific behavior. Other scripts, table contracts, regex contracts, or APIs can construct it."/>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="2. Text Pattern (Regex)">
+                <Grid Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="2*"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <GroupBox Header="Representative sample text" Margin="0,0,6,0">
+                            <TextBox x:Name="txtRegexSample" AcceptsReturn="True" AcceptsTab="True"
+                                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                     TextWrapping="Wrap" Padding="6"/>
+                        </GroupBox>
+                        <GroupBox Grid.Column="1" Header=".NET regular expression" Margin="6,0,0,0">
+                            <TextBox x:Name="txtRegexPattern" AcceptsReturn="True" AcceptsTab="True"
+                                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                     FontFamily="Consolas" Padding="6"/>
+                        </GroupBox>
+                    </Grid>
+                    <DockPanel Grid.Row="1" Margin="0,8">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Selected text becomes group" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBox x:Name="txtRegexGroupName" Width="140" Text="Field" Padding="4" Margin="0,0,6,0"/>
+                            <ComboBox x:Name="comboRegexGroupType" Width="110" SelectedIndex="0" Margin="0,0,6,0">
+                                <ComboBoxItem Content="string"/><ComboBoxItem Content="int"/><ComboBoxItem Content="decimal"/>
+                                <ComboBoxItem Content="double"/><ComboBoxItem Content="bool"/><ComboBoxItem Content="DateTime"/><ComboBoxItem Content="Guid"/>
+                            </ComboBox>
+                            <Button Content="Define Selected Field" Click="DefineRegexGroup_Click" Padding="9,4" Margin="0,0,6,0"/>
+                            <Button Content="Test Pattern / Refresh Groups" Click="TestRegex_Click" Padding="9,4" Margin="0,0,6,0"/>
+                            <Button Content="Clear Visual Fields" Click="ClearRegexGroups_Click" Padding="9,4"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="3*"/>
+                            <ColumnDefinition Width="2*"/>
+                        </Grid.ColumnDefinitions>
+                        <DataGrid x:Name="gridRegexProperties" AutoGenerateColumns="False" CanUserAddRows="False" Margin="0,0,6,0">
+                            <DataGrid.Columns>
+                                <DataGridCheckBoxColumn Header="Include" Binding="{Binding Include}" Width="60"/>
+                                <DataGridTextColumn Header="Regex group" Binding="{Binding SourceName}" Width="*"/>
+                                <DataGridTextColumn Header="Property" Binding="{Binding PropertyName}" Width="*"/>
+                                <DataGridTextColumn Header="Type" Binding="{Binding TypeName}" Width="95"/>
+                                <DataGridCheckBoxColumn Header="Nullable" Binding="{Binding Nullable}" Width="65"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <TextBox x:Name="txtRegexResults" Grid.Column="1" IsReadOnly="True" TextWrapping="Wrap"
+                                 VerticalScrollBarVisibility="Auto" Padding="6" Margin="6,0,0,0"
+                                 Text="Select representative text, enter a group name and type, then choose Define Selected Field. You may also enter a regex directly. Every generated regex contract supports first-match and TransformAll list extraction."/>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="3. Table Rows">
+                <Grid Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="2*"/>
+                        <RowDefinition Height="3*"/>
+                    </Grid.RowDefinitions>
+                    <GroupBox Header="Choose sample table source">
+                        <StackPanel>
+                            <WrapPanel Margin="5">
+                                <RadioButton x:Name="radioTableText" Content="Text / Clipboard / CSV" IsChecked="True" Margin="0,0,20,0" Checked="TableSourceChanged"/>
+                                <RadioButton x:Name="radioTableWeb" Content="Web DOM Table" Margin="0,0,20,0" Checked="TableSourceChanged"/>
+                                <RadioButton Content="PDF Table (backend not installed)" IsEnabled="False" Margin="0,0,20,0" ToolTip="PDF page text/rendering is the next source adapter."/>
+                                <RadioButton Content="OCR Table (reconstruction not installed)" IsEnabled="False" ToolTip="OCR words are available, but table row/column reconstruction is not yet implemented."/>
+                            </WrapPanel>
+                            <Grid x:Name="panelTextSource" Margin="5">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBox x:Name="txtTableText" AcceptsReturn="True" AcceptsTab="True" Height="100"
+                                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Padding="5"/>
+                                <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                                    <ComboBox x:Name="comboDelimiter" Width="130" SelectedIndex="0">
+                                        <ComboBoxItem Content="Automatic"/><ComboBoxItem Content="Tab"/><ComboBoxItem Content="Comma"/>
+                                        <ComboBoxItem Content="Semicolon"/><ComboBoxItem Content="Pipe"/><ComboBoxItem Content="Whitespace"/>
+                                    </ComboBox>
+                                    <CheckBox x:Name="chkTableHeader" Content="First row is header" IsChecked="True" Margin="0,7,0,0"/>
+                                    <Button Content="Read Clipboard" Click="ReadTableClipboard_Click" Margin="0,7,0,0" Padding="8,4"/>
+                                    <Button Content="Parse Text" Click="ParseTableText_Click" Margin="0,7,0,0" Padding="8,4"/>
+                                </StackPanel>
+                            </Grid>
+                            <Grid x:Name="panelWebSource" Margin="5" Visibility="Collapsed">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="150"/><ColumnDefinition Width="260"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <ComboBox x:Name="comboBrowsers" SelectionChanged="BrowserSelectionChanged" DisplayMemberPath="DisplayName"/>
+                                <ComboBox x:Name="comboTabs" Grid.Column="1" Margin="6,0" DisplayMemberPath="DisplayName"/>
+                                <TextBox x:Name="txtTableSelector" Grid.Column="2" Text="table" Padding="5"/>
+                                <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="6,0,0,0">
+                                    <Button Content="Refresh Tabs" Click="RefreshBrowserTabs_Click" Padding="8,4" Margin="0,0,6,0"/>
+                                    <Button Content="Extract DOM Table" Click="ExtractWebTable_Click" Padding="8,4"/>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </GroupBox>
+                    <GroupBox Grid.Row="1" Header="Normalized structured table" Margin="0,8,0,0">
+                        <DataGrid x:Name="gridTablePreview" IsReadOnly="True" AutoGenerateColumns="True" CanUserAddRows="False"/>
+                    </GroupBox>
+                    <GroupBox Grid.Row="2" Header="Column-to-property mapping" Margin="0,8,0,0">
+                        <DataGrid x:Name="gridTableProperties" AutoGenerateColumns="False" CanUserAddRows="False">
+                            <DataGrid.Columns>
+                                <DataGridCheckBoxColumn Header="Include" Binding="{Binding Include}" Width="55"/>
+                                <DataGridTextColumn Header="Source column" Binding="{Binding SourceName}" Width="*"/>
+                                <DataGridTextColumn Header="Property" Binding="{Binding PropertyName}" Width="*"/>
+                                <DataGridTextColumn Header="Type" Binding="{Binding TypeName}" Width="95"/>
+                                <DataGridCheckBoxColumn Header="Nullable" Binding="{Binding Nullable}" Width="65"/>
+                                <DataGridCheckBoxColumn Header="Required" Binding="{Binding Required}" Width="65"/>
+                                <DataGridTextColumn Header="Samples" Binding="{Binding Samples}" Width="2*" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="Inference reason" Binding="{Binding Reason}" Width="2*" IsReadOnly="True"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </GroupBox>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="4. Generated Code">
+                <TextBox x:Name="txtGeneratedCode" Margin="8" AcceptsReturn="True" AcceptsTab="True"
+                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                         FontFamily="Consolas" FontSize="13" IsReadOnly="True"/>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</Window>

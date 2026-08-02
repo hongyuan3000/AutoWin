@@ -29,6 +29,8 @@ public sealed class AppSettings
 
     public string ContextAutomatorsHotkey { get; set; } = "F9";
 
+    public string? ContractWorkspacePath { get; set; }
+
     public bool RecorderUseProcessNameForMatchingTitle { get; set; } = true;
 
     public bool RecorderPreferChildWindowForButtons { get; set; } = true;

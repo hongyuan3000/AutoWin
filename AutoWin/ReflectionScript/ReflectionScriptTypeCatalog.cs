@@ -41,6 +41,36 @@ public static class ReflectionScriptTypeCatalog
 
     public static IEnumerable<(string Alias, Type GenericTypeDefinition)> GenericAliases => GenericTypeAliases;
 
+    public static IReadOnlyList<(string Name, Type Type)> GetLoadableTypeNames()
+    {
+        Type[] types = RuntimeAssemblyCatalog.GetLoadableTypes()
+            .Where(type => type.IsVisible && !type.ContainsGenericParameters)
+            .Distinct()
+            .ToArray();
+        Dictionary<string, int> simpleNameCounts = types
+            .GroupBy(type => type.Name, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.Count(), StringComparer.OrdinalIgnoreCase);
+        List<(string Name, Type Type)> names = [];
+        foreach (Type type in types.OrderBy(type => type.FullName ?? type.Name, StringComparer.OrdinalIgnoreCase))
+        {
+            if (simpleNameCounts[type.Name] == 1)
+            {
+                names.Add((type.Name, type));
+            }
+
+            string fullName = type.FullName ?? type.Name;
+            if (!string.Equals(fullName, type.Name, StringComparison.Ordinal))
+            {
+                names.Add((fullName, type));
+            }
+        }
+
+        return names
+            .DistinctBy(item => item.Name, StringComparer.Ordinal)
+            .OrderBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+    }
+
     public static bool TryResolveTypeName(string typeName, out Type type)
     {
         typeName = typeName?.Trim();
